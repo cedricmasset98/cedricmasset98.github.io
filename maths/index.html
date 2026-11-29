@@ -4,8 +4,8 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Utilité CARA et optimisation de portefeuille — Cédric Masset</title>
-    <meta name="description" content="Développement mathématique complet, étape par étape : de la fonction d'utilité CARA à la solution du portefeuille optimal.">
+    <title>Portefeuille efficient sans actif sans risque — Cédric Masset</title>
+    <meta name="description" content="Développement mathématique étape par étape du portefeuille efficient en fonction de l'aversion au risque, sans actif sans risque.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
@@ -26,7 +26,7 @@
                     bS: '\\boldsymbol{\\Sigma}',
                     bR: '\\mathbf{R}',
                     bone: '\\mathbf{1}',
-                    bth: '\\boldsymbol{\\theta}',
+                    bz: '\\mathbf{z}',
                     E: '\\mathbb{E}',
                     Var: '\\operatorname{Var}'
                 }
@@ -224,9 +224,9 @@
     <div class="top">
         <div class="top-inner">
             <a class="home" href="/">Cédric Masset</a>
-            <h1>De l'utilité CARA au portefeuille optimal</h1>
-            <p>Développement mathématique complet, étape par étape : utilité exponentielle, rendements normaux,
-                équivalent certain, critère moyenne-variance et résolution du problème d'optimisation.</p>
+            <h1>Le portefeuille efficient sans actif sans risque</h1>
+            <p>Développement étape par étape du portefeuille optimal en fonction de l'aversion au risque \(\lambda\),
+                lorsque toute la richesse est investie dans des actifs risqués.</p>
         </div>
     </div>
 
@@ -236,250 +236,82 @@
             <strong>Plan</strong>
             <ol>
                 <li><a href="#cadre">Cadre et notations</a></li>
-                <li><a href="#cara">La fonction d'utilité CARA</a></li>
-                <li><a href="#richesse">Richesse finale et loi normale</a></li>
-                <li><a href="#mgf">Espérance d'une exponentielle de loi normale</a></li>
-                <li><a href="#esperance">Espérance d'utilité de l'investisseur</a></li>
-                <li><a href="#ec">Équivalent certain et critère moyenne-variance</a></li>
-                <li><a href="#probleme">Formulation du problème d'optimisation</a></li>
-                <li><a href="#cpo">Conditions du premier ordre et solution</a></li>
+                <li><a href="#probleme">Le problème d'optimisation</a></li>
+                <li><a href="#outils">Rappels de calcul matriciel</a></li>
+                <li><a href="#lagrangien">Le lagrangien</a></li>
+                <li><a href="#cpo">Conditions du premier ordre</a></li>
+                <li><a href="#multiplicateur">Calcul du multiplicateur</a></li>
+                <li><a href="#solution">Le portefeuille optimal</a></li>
+                <li><a href="#decomposition">Décomposition en deux portefeuilles</a></li>
                 <li><a href="#cso">Conditions du second ordre</a></li>
-                <li><a href="#interpretation">Interprétation : un actif, deux fonds</a></li>
-                <li><a href="#sansrf">Variante sans actif sans risque</a></li>
-                <li><a href="#exemple">Exemple numérique</a></li>
-                <li><a href="#limites">Hypothèses et limites</a></li>
+                <li><a href="#moments">Rendement espéré et variance</a></li>
+                <li><a href="#frontiere">Lien avec la frontière efficiente</a></li>
             </ol>
         </nav>
 
         <!-- 1 -->
         <h2 id="cadre"><span class="num">1</span>Cadre et notations</h2>
 
-        <p>On considère un investisseur sur <strong>une seule période</strong>, de \(t=0\) à \(t=1\). Il dispose d'une
-            richesse initiale \(W_0 > 0\) qu'il répartit entre :</p>
+        <p>Un investisseur répartit toute sa richesse entre \(n\) actifs risqués. Il n'existe <strong>pas d'actif sans
+                risque</strong> : il ne peut ni prêter ni emprunter à un taux certain.</p>
         <ul class="steps">
-            <li>un <strong>actif sans risque</strong> de rendement certain \(r_f\) ;</li>
-            <li>\(n\) <strong>actifs risqués</strong> dont les rendements simples sont regroupés dans le vecteur
-                aléatoire \(\bR = (R_1, \dots, R_n)^\top\).</li>
+            <li>\(\bmu \in \mathbb{R}^n\) : vecteur des rendements espérés des actifs ;</li>
+            <li>\(\bS \in \mathbb{R}^{n\times n}\) : matrice de variance-covariance des rendements, symétrique et
+                <strong>définie positive</strong>, donc inversible ;</li>
+            <li>\(\bw \in \mathbb{R}^n\) : vecteur des poids du portefeuille ;</li>
+            <li>\(\bone\) : vecteur de \(n\) uns ;</li>
+            <li>\(\lambda > 0\) : coefficient d'aversion au risque.</li>
         </ul>
 
-        <p>Les deux premiers moments des rendements risqués sont notés</p>
+        <p>Le rendement espéré et la variance du portefeuille sont</p>
+        \[
+        \E[R_p] = \bw^\top\bmu,
+        \qquad
+        \sigma_p^2 = \bw^\top\bS\,\bw.
+        \]
+
+        <p>Tout au long du développement, on utilise les trois scalaires suivants, ainsi qu'un quatrième qui les
+            combine :</p>
         \[
         \begin{gathered}
-        \bmu = \E[\bR] \in \mathbb{R}^n, \\[4pt]
-        \bS = \Var(\bR) = \E\big[(\bR-\bmu)(\bR-\bmu)^\top\big] \in \mathbb{R}^{n\times n}.
+        A = \bone^\top\bS^{-1}\bmu,
+        \qquad
+        B = \bmu^\top\bS^{-1}\bmu,
+        \qquad
+        C = \bone^\top\bS^{-1}\bone,
+        \\[6pt]
+        D = BC - A^2.
         \end{gathered}
         \]
-        <p>La matrice \(\bS\) est symétrique, et on la suppose <strong>définie positive</strong> (aucun actif n'est
-            une combinaison linéaire exacte des autres). Elle est donc inversible.</p>
-
-        <p>L'investisseur choisit le vecteur \(\bw = (w_1,\dots,w_n)^\top\) des <strong>poids</strong> investis dans les
-            actifs risqués, exprimés en fraction de \(W_0\). Le solde \(1 - \bone^\top \bw\) est placé (ou emprunté, s'il
-            est négatif) au taux sans risque, où \(\bone\) désigne le vecteur de \(n\) uns. Aucune contrainte n'est imposée
-            sur les signes des \(w_i\) : la vente à découvert est autorisée.</p>
+        <p>Comme \(\bS^{-1}\) est elle aussi définie positive, on a \(B > 0\) et \(C > 0\). On a aussi \(D > 0\) dès que
+            \(\bmu\) n'est pas proportionnel à \(\bone\), c'est-à-dire dès que les actifs n'ont pas tous le même
+            rendement espéré (inégalité de Cauchy-Schwarz pour le produit scalaire défini par \(\bS^{-1}\)).</p>
 
         <!-- 2 -->
-        <h2 id="cara"><span class="num">2</span>La fonction d'utilité CARA</h2>
+        <h2 id="probleme"><span class="num">2</span>Le problème d'optimisation</h2>
 
-        <p>Les préférences de l'investisseur sur sa richesse finale \(W\) sont représentées par la fonction d'utilité
-            exponentielle négative :</p>
-        \[
-        U(W) = -\,e^{-aW}, \qquad a > 0.
-        \]
-
-        <h3>Croissance et concavité</h3>
-        <p>On dérive deux fois :</p>
-        \[
-        U'(W) = a\,e^{-aW} > 0,
-        \qquad
-        U''(W) = -a^2\,e^{-aW} < 0.
-        \]
-        <p>L'utilité est strictement croissante (plus de richesse est toujours préférée) et strictement concave
-            (l'investisseur est averse au risque).</p>
-
-        <h3>Aversion absolue au risque constante</h3>
-        <p>Le coefficient d'aversion absolue au risque d'Arrow-Pratt vaut</p>
-        \[
-        A(W) = -\frac{U''(W)}{U'(W)} = -\frac{-a^2 e^{-aW}}{a\,e^{-aW}} = a.
-        \]
-        <p>Il ne dépend pas de la richesse : c'est l'origine du nom <strong>CARA</strong> (<em>Constant Absolute Risk
-                Aversion</em>). Le paramètre \(a\) mesure directement l'aversion au risque. Le coefficient d'aversion
-            <em>relative</em>, \(W\cdot A(W) = aW\), augmente en revanche avec la richesse.</p>
-
-        <div class="note">
-            <span class="label">Remarque</span>
-            <p>Une fonction d'utilité n'est définie qu'à une transformation affine croissante près. On rencontre aussi
-                la forme \(U(W) = \frac{1}{a}\big(1 - e^{-aW}\big)\), qui conduit exactement aux mêmes choix. Le signe
-                négatif de \(-e^{-aW}\) n'a donc aucune importance économique : seules comptent la croissance et la
-                concavité.</p>
-        </div>
-
-        <!-- 3 -->
-        <h2 id="richesse"><span class="num">3</span>Richesse finale et loi normale</h2>
-
-        <h3>Expression de la richesse finale</h3>
-        <p>La partie investie en actifs risqués rapporte \(W_0\,\bw^\top\bR\), la partie sans risque rapporte
-            \(W_0(1-\bone^\top\bw)\,r_f\). La richesse en \(t=1\) est donc</p>
-        \[
-        \begin{aligned}
-        W_1 &= W_0\Big[\,1 + (1-\bone^\top\bw)\,r_f + \bw^\top\bR\,\Big] \\
-        &= W_0\Big[\,1 + r_f + \bw^\top(\bR - r_f\bone)\,\Big].
-        \end{aligned}
-        \]
-        <p>Le vecteur \(\bR - r_f\bone\) est le vecteur des <strong>rendements excédentaires</strong>.</p>
-
-        <h3>Hypothèse de normalité</h3>
-        <p>On suppose que les rendements suivent une loi normale multivariée :</p>
-        \[
-        \bR \sim \mathcal{N}\big(\bmu,\; \bS\big).
-        \]
-        <p>Toute combinaison linéaire d'un vecteur gaussien est gaussienne. Comme \(W_1\) est une fonction affine de
-            \(\bR\), on a \(W_1 \sim \mathcal{N}(m, s^2)\), avec :</p>
-        \[
-        \begin{aligned}
-        m &= \E[W_1] = W_0\Big[\,1 + r_f + \bw^\top(\bmu - r_f\bone)\,\Big], \\[4pt]
-        s^2 &= \Var(W_1) = W_0^2\,\Var(\bw^\top\bR) = W_0^2\;\bw^\top\bS\,\bw.
-        \end{aligned}
-        \]
-        <p>Pour la variance, on a utilisé que les termes constants n'en ont pas et que
-            \(\Var(\bw^\top\bR) = \bw^\top \Var(\bR)\,\bw\).</p>
-
-        <!-- 4 -->
-        <h2 id="mgf"><span class="num">4</span>Espérance d'une exponentielle de loi normale</h2>
-
-        <p>Pour calculer \(\E[-e^{-aW_1}]\), on a besoin de \(\E[e^{tX}]\) lorsque \(X \sim \mathcal{N}(m, s^2)\). C'est
-            la <strong>fonction génératrice des moments</strong> de la loi normale. Montrons-la.</p>
-
-        <h3>Écriture de l'intégrale</h3>
-        \[
-        \begin{aligned}
-        \E\big[e^{tX}\big]
-        &= \int_{-\infty}^{+\infty} e^{tx}\;\frac{1}{s\sqrt{2\pi}}\,
-        \exp\!\Big(-\frac{(x-m)^2}{2s^2}\Big)\,dx \\[4pt]
-        &= \int_{-\infty}^{+\infty} \frac{1}{s\sqrt{2\pi}}\,
-        \exp\!\Big(tx-\frac{(x-m)^2}{2s^2}\Big)\,dx.
-        \end{aligned}
-        \]
-
-        <h3>Complétion du carré dans l'exposant</h3>
-        <p>On réécrit l'exposant en développant le carré :</p>
-        \[
-        \begin{aligned}
-        tx - \frac{(x-m)^2}{2s^2}
-        &= -\frac{x^2 - 2mx + m^2 - 2ts^2 x}{2s^2} \\[4pt]
-        &= -\frac{x^2 - 2x\,(m + ts^2) + m^2}{2s^2}.
-        \end{aligned}
-        \]
-        <p>On fait apparaître le carré</p>
-        \[
-        \big(x - (m+ts^2)\big)^2 = x^2 - 2x(m+ts^2) + (m+ts^2)^2,
-        \]
-        <p>ce qui donne :</p>
-        \[
-        \begin{aligned}
-        &tx - \frac{(x-m)^2}{2s^2} \\[4pt]
-        &\quad= -\frac{\big(x-(m+ts^2)\big)^2 - (m+ts^2)^2 + m^2}{2s^2} \\[4pt]
-        &\quad= -\frac{\big(x-(m+ts^2)\big)^2}{2s^2} + \frac{2mts^2 + t^2s^4}{2s^2} \\[4pt]
-        &\quad= -\frac{\big(x-(m+ts^2)\big)^2}{2s^2} + tm + \frac{t^2s^2}{2}.
-        \end{aligned}
-        \]
-
-        <h3>Retour à l'intégrale</h3>
-        <p>Le terme \(tm + \tfrac{1}{2}t^2s^2\) ne dépend pas de \(x\) et sort de l'intégrale :</p>
-        \[
-        \begin{aligned}
-        \E\big[e^{tX}\big]
-        &= e^{\,tm + \frac{1}{2}t^2s^2} \\
-        &\quad\times \underbrace{\int_{-\infty}^{+\infty} \frac{1}{s\sqrt{2\pi}}
-        \exp\!\Big(-\frac{\big(x-(m+ts^2)\big)^2}{2s^2}\Big)\,dx}_{=\,1}.
-        \end{aligned}
-        \]
-        <p>L'intégrale restante est celle de la densité d'une loi \(\mathcal{N}(m+ts^2,\, s^2)\), elle vaut donc 1.</p>
+        <p>L'investisseur arbitre entre rendement espéré et risque. Il maximise le rendement espéré pénalisé par la
+            variance, avec un poids \(\lambda/2\) sur la variance :</p>
 
         <div class="result">
-            <span class="label">Résultat</span>
+            <span class="label">Problème</span>
             \[
             \begin{gathered}
-            X \sim \mathcal{N}(m, s^2) \;\Longrightarrow\; \\[4pt]
-            \E\big[e^{tX}\big] = \exp\!\Big(tm + \tfrac{1}{2}\,t^2 s^2\Big)
-            \quad \text{pour tout } t \in \mathbb{R}.
+            \max_{\bw \in \mathbb{R}^n}\;\; \bw^\top\bmu - \frac{\lambda}{2}\,\bw^\top\bS\,\bw
+            \\[6pt]
+            \text{sous la contrainte}\quad \bone^\top\bw = 1.
             \end{gathered}
             \]
         </div>
 
-        <!-- 5 -->
-        <h2 id="esperance"><span class="num">5</span>Espérance d'utilité de l'investisseur</h2>
+        <p>La contrainte budgétaire \(\bone^\top\bw = \sum_i w_i = 1\) exprime que toute la richesse est investie dans
+            les actifs risqués. Aucune contrainte de signe n'est imposée : la vente à découvert est autorisée.</p>
+        <p>Plus \(\lambda\) est grand, plus la variance est pénalisée et plus l'investisseur choisira un portefeuille peu
+            risqué. Le facteur \(\frac{1}{2}\) n'a aucun effet sur la solution : il simplifie seulement la dérivée.</p>
 
-        <p>On applique le résultat précédent à \(X = W_1\) avec \(t = -a\) :</p>
-        \[
-        \begin{aligned}
-        \E\big[U(W_1)\big] &= -\,\E\big[e^{-aW_1}\big] \\[4pt]
-        &= -\exp\!\Big(-a\,m + \tfrac{1}{2}a^2 s^2\Big) \\[4pt]
-        &= -\exp\!\Big(-a\Big[\,m - \tfrac{a}{2}\,s^2\Big]\Big).
-        \end{aligned}
-        \]
-        <p>L'espérance d'utilité dépend donc <strong>uniquement</strong> de la moyenne \(m\) et de la variance \(s^2\)
-            de la richesse finale, et sous une forme explicite.</p>
+        <!-- 3 -->
+        <h2 id="outils"><span class="num">3</span>Rappels de calcul matriciel</h2>
 
-        <!-- 6 -->
-        <h2 id="ec"><span class="num">6</span>Équivalent certain et critère moyenne-variance</h2>
-
-        <h3>Équivalent certain</h3>
-        <p>L'équivalent certain \(EC\) est la richesse <em>certaine</em> qui procure la même utilité que la richesse
-            risquée \(W_1\) : \(U(EC) = \E[U(W_1)]\). Ici :</p>
-        \[
-        \begin{gathered}
-        -e^{-a\,EC} = -\exp\!\Big(-a\Big[\,m - \tfrac{a}{2}\,s^2\Big]\Big) \\[4pt]
-        \Longrightarrow\quad
-        EC = m - \frac{a}{2}\,s^2.
-        \end{gathered}
-        \]
-        <p>Le terme \(\frac{a}{2}s^2\) est la <strong>prime de risque</strong> : la somme que l'investisseur serait prêt à
-            abandonner pour éliminer le risque.</p>
-
-        <h3>Équivalence des problèmes</h3>
-        <p>La fonction \(x \mapsto -e^{-ax}\) est strictement croissante. Maximiser \(\E[U(W_1)] = -e^{-a\,EC}\)
-            revient donc exactement à maximiser \(EC\) :</p>
-        \[
-        \max_{\bw}\; \E\big[U(W_1)\big]
-        \quad\Longleftrightarrow\quad
-        \max_{\bw}\; \Big\{\, m - \frac{a}{2}\,s^2 \Big\}.
-        \]
-        <div class="result">
-            <span class="label">Point clé</span>
-            <p>Avec une utilité CARA et des rendements normaux, le problème d'espérance d'utilité se ramène
-                <strong>exactement</strong> (et non par approximation) à un critère moyenne-variance de type
-                Markowitz.</p>
-        </div>
-
-        <!-- 7 -->
-        <h2 id="probleme"><span class="num">7</span>Formulation du problème d'optimisation</h2>
-
-        <p>On remplace \(m\) et \(s^2\) par leurs expressions de la section 3 :</p>
-        \[
-        \begin{aligned}
-        EC(\bw) &= W_0(1+r_f) + W_0\,\bw^\top(\bmu - r_f\bone) \\
-        &\quad - \frac{a}{2}\,W_0^2\,\bw^\top\bS\,\bw.
-        \end{aligned}
-        \]
-        <p>Le terme \(W_0(1+r_f)\) ne dépend pas de \(\bw\) : il ne joue aucun rôle dans l'optimisation. En divisant par
-            \(W_0 > 0\) (ce qui ne change pas l'argument du maximum), on obtient la fonction objectif</p>
-        \[
-        f(\bw) = \bw^\top(\bmu - r_f\bone) - \frac{\gamma}{2}\,\bw^\top\bS\,\bw,
-        \]
-        <p>où \(\gamma = a\,W_0\) est l'aversion relative au risque évaluée à la richesse initiale. Le problème est :</p>
-        <div class="result">
-            <span class="label">Problème</span>
-            \[
-            \max_{\bw \in \mathbb{R}^n}\;\; \bw^\top(\bmu - r_f\bone) - \frac{\gamma}{2}\,\bw^\top\bS\,\bw.
-            \]
-        </div>
-        <p>Il n'y a pas de contrainte budgétaire explicite : elle est déjà intégrée, puisque tout ce qui n'est pas
-            investi en actifs risqués est placé au taux sans risque.</p>
-
-        <!-- 8 -->
-        <h2 id="cpo"><span class="num">8</span>Conditions du premier ordre et solution</h2>
-
-        <h3>Rappels de calcul matriciel</h3>
         <p>Pour un vecteur constant \(\mathbf{b}\) et une matrice symétrique \(\bS\) :</p>
         \[
         \begin{gathered}
@@ -488,270 +320,240 @@
         \frac{\partial\, (\bw^\top\bS\,\bw)}{\partial \bw} = (\bS + \bS^\top)\,\bw = 2\,\bS\,\bw.
         \end{gathered}
         \]
-        <p>Pour s'en convaincre en composantes : \(\bw^\top\bS\bw = \sum_{i}\sum_{j} w_i w_j \Sigma_{ij}\), donc
-            \(\frac{\partial}{\partial w_k} = \sum_j \Sigma_{kj} w_j + \sum_i w_i \Sigma_{ik} = 2\sum_j \Sigma_{kj}
-            w_j\) par symétrie.</p>
+        <p>En composantes : \(\bw^\top\bS\bw = \sum_{i}\sum_{j} w_i w_j \Sigma_{ij}\). La dérivée par rapport à \(w_k\)
+            vaut \(\sum_j \Sigma_{kj} w_j + \sum_i w_i \Sigma_{ik}\), soit \(2\sum_j \Sigma_{kj} w_j\) car
+            \(\Sigma_{ik} = \Sigma_{ki}\).</p>
+        <p>On utilisera aussi que \((\bS^{-1})^\top = \bS^{-1}\), et donc que
+            \(\bone^\top\bS^{-1}\bmu = \bmu^\top\bS^{-1}\bone = A\).</p>
 
-        <h3>Gradient et condition du premier ordre</h3>
+        <!-- 4 -->
+        <h2 id="lagrangien"><span class="num">4</span>Le lagrangien</h2>
+
+        <p>La contrainte est une égalité : on utilise la méthode de Lagrange. On associe à la contrainte un
+            multiplicateur \(\eta\) (noté ainsi pour ne pas le confondre avec l'aversion au risque \(\lambda\)) :</p>
         \[
-        \begin{aligned}
-        \nabla f(\bw) &= (\bmu - r_f\bone) - \frac{\gamma}{2}\cdot 2\,\bS\,\bw \\[4pt]
-        &= (\bmu - r_f\bone) - \gamma\,\bS\,\bw.
-        \end{aligned}
+        \mathcal{L}(\bw, \eta) = \bw^\top\bmu - \frac{\lambda}{2}\,\bw^\top\bS\,\bw - \eta\,\big(\bone^\top\bw -
+        1\big).
         \]
-        <p>On annule le gradient :</p>
+
+        <!-- 5 -->
+        <h2 id="cpo"><span class="num">5</span>Conditions du premier ordre</h2>
+
+        <h3>Dérivée par rapport à \(\bw\)</h3>
+        <p>Avec les règles de la section 3 :</p>
         \[
-        (\bmu - r_f\bone) - \gamma\,\bS\,\bw^* = \mathbf{0}
+        \frac{\partial \mathcal{L}}{\partial \bw}
+        = \bmu - \frac{\lambda}{2}\cdot 2\,\bS\,\bw - \eta\,\bone
+        = \bmu - \lambda\,\bS\,\bw - \eta\,\bone.
+        \]
+        <p>On annule cette dérivée :</p>
+        \[
+        \bmu - \lambda\,\bS\,\bw - \eta\,\bone = \mathbf{0}
         \quad\Longleftrightarrow\quad
-        \gamma\,\bS\,\bw^* = \bmu - r_f\bone.
+        \lambda\,\bS\,\bw = \bmu - \eta\,\bone.
         \]
-        <p>Comme \(\bS\) est inversible, on multiplie à gauche par \(\frac{1}{\gamma}\bS^{-1}\) :</p>
+        <p>On multiplie à gauche par \(\frac{1}{\lambda}\bS^{-1}\) :</p>
+        \[
+        \bw = \frac{1}{\lambda}\,\bS^{-1}\big(\bmu - \eta\,\bone\big).
+        \tag{1}
+        \]
 
+        <h3>Dérivée par rapport à \(\eta\)</h3>
+        <p>Elle redonne la contrainte budgétaire :</p>
+        \[
+        \frac{\partial \mathcal{L}}{\partial \eta} = -\big(\bone^\top\bw - 1\big) = 0
+        \quad\Longleftrightarrow\quad
+        \bone^\top\bw = 1.
+        \tag{2}
+        \]
+
+        <!-- 6 -->
+        <h2 id="multiplicateur"><span class="num">6</span>Calcul du multiplicateur</h2>
+
+        <p>On injecte (1) dans (2) :</p>
+        \[
+        \bone^\top\,\frac{1}{\lambda}\,\bS^{-1}\big(\bmu - \eta\,\bone\big) = 1.
+        \]
+        <p>On développe le produit :</p>
+        \[
+        \frac{1}{\lambda}\Big(\underbrace{\bone^\top\bS^{-1}\bmu}_{A} - \eta\,\underbrace{\bone^\top\bS^{-1}\bone}_{C}\Big)
+        = 1
+        \quad\Longleftrightarrow\quad
+        A - \eta\,C = \lambda.
+        \]
+        <p>On isole \(\eta\) :</p>
         <div class="result">
-            <span class="label">Solution : poids optimaux</span>
+            <span class="label">Multiplicateur</span>
             \[
-            \begin{aligned}
-            \bw^* &= \frac{1}{\gamma}\,\bS^{-1}(\bmu - r_f\bone) \\[4pt]
-            &= \frac{1}{a\,W_0}\,\bS^{-1}(\bmu - r_f\bone), \\[8pt]
-            w_f^* &= 1 - \bone^\top\bw^*.
-            \end{aligned}
+            \eta = \frac{A - \lambda}{C}.
             \]
         </div>
 
-        <h3>Montants investis</h3>
-        <p>Les montants investis dans les actifs risqués, \(\bth^* = W_0\,\bw^*\), valent</p>
+        <!-- 7 -->
+        <h2 id="solution"><span class="num">7</span>Le portefeuille optimal</h2>
+
+        <p>On remplace \(\eta\) dans (1) :</p>
         \[
-        \bth^* = \frac{1}{a}\,\bS^{-1}(\bmu - r_f\bone).
+        \begin{aligned}
+        \bw^* &= \frac{1}{\lambda}\,\bS^{-1}\Big(\bmu - \frac{A - \lambda}{C}\,\bone\Big) \\[4pt]
+        &= \frac{1}{\lambda}\,\bS^{-1}\bmu - \frac{A}{\lambda\,C}\,\bS^{-1}\bone + \frac{\lambda}{\lambda\,C}\,\bS^{-1}\bone
+        \\[4pt]
+        &= \frac{\bS^{-1}\bone}{C} + \frac{1}{\lambda}\Big(\bS^{-1}\bmu - \frac{A}{C}\,\bS^{-1}\bone\Big).
+        \end{aligned}
         \]
-        <p>Ils <strong>ne dépendent pas de la richesse initiale</strong> : c'est la propriété caractéristique de l'utilité
-            CARA. Un investisseur deux fois plus riche place le même montant en actifs risqués et met tout le surplus dans
-            l'actif sans risque. La part investie en actifs risqués, elle, diminue quand \(W_0\) augmente.</p>
+
+        <div class="result">
+            <span class="label">Solution</span>
+            \[
+            \bw^*(\lambda) = \frac{\bS^{-1}\bone}{\bone^\top\bS^{-1}\bone}
+            \;+\; \frac{1}{\lambda}\,\bS^{-1}\Big(\bmu - \frac{A}{C}\,\bone\Big).
+            \]
+        </div>
+
+        <h3>Vérification de la contrainte</h3>
+        \[
+        \begin{aligned}
+        \bone^\top\bw^*
+        &= \frac{\bone^\top\bS^{-1}\bone}{C} + \frac{1}{\lambda}\Big(\bone^\top\bS^{-1}\bmu -
+        \frac{A}{C}\,\bone^\top\bS^{-1}\bone\Big) \\[4pt]
+        &= \frac{C}{C} + \frac{1}{\lambda}\Big(A - \frac{A}{C}\,C\Big)
+        = 1 + 0 = 1.
+        \end{aligned}
+        \]
+
+        <!-- 8 -->
+        <h2 id="decomposition"><span class="num">8</span>Décomposition en deux portefeuilles</h2>
+
+        <p>La solution s'écrit comme la somme de deux termes :</p>
+        \[
+        \begin{gathered}
+        \bw^*(\lambda) = \bw_{\text{GMV}} + \frac{1}{\lambda}\,\bz,
+        \\[6pt]
+        \text{avec}\quad
+        \bw_{\text{GMV}} = \frac{\bS^{-1}\bone}{C},
+        \qquad
+        \bz = \bS^{-1}\Big(\bmu - \frac{A}{C}\,\bone\Big).
+        \end{gathered}
+        \]
+
+        <h3>Le portefeuille de variance minimale globale</h3>
+        <p>\(\bw_{\text{GMV}}\) ne dépend ni de \(\bmu\) ni de \(\lambda\). C'est la solution du problème
+            \(\min_{\bw} \bw^\top\bS\bw\) sous \(\bone^\top\bw = 1\). Ses poids somment à 1 et sa variance vaut</p>
+        \[
+        \bw_{\text{GMV}}^\top\bS\,\bw_{\text{GMV}} = \frac{\bone^\top\bS^{-1}\bS\,\bS^{-1}\bone}{C^2} = \frac{C}{C^2} =
+        \frac{1}{C}.
+        \]
+        <p>C'est le choix d'un investisseur infiniment averse au risque : quand \(\lambda \to \infty\), le second terme
+            disparaît et \(\bw^* \to \bw_{\text{GMV}}\).</p>
+
+        <h3>Le portefeuille d'arbitrage</h3>
+        <p>Les poids de \(\bz\) somment à zéro : \(\bone^\top\bz = A - \frac{A}{C}\,C = 0\). C'est un portefeuille
+            autofinancé : il achète certains actifs et en vend d'autres pour le même montant. Il déplace le portefeuille
+            depuis le GMV vers les actifs à rendement espéré élevé. Sa taille est \(\frac{1}{\lambda}\) : plus
+            l'investisseur tolère le risque, plus il s'éloigne du GMV.</p>
+
+        <div class="note">
+            <span class="label">Forme équivalente</span>
+            <p>Si \(A \neq 0\), on définit \(\bw_{\mu} = \frac{\bS^{-1}\bmu}{A}\), dont les poids somment aussi à 1.
+                En regroupant les termes de la section 7 :</p>
+            \[
+            \bw^*(\lambda) = \Big(1 - \frac{A}{\lambda}\Big)\,\bw_{\text{GMV}} + \frac{A}{\lambda}\,\bw_{\mu}.
+            \]
+            <p>Tout portefeuille efficient est une combinaison de deux mêmes portefeuilles : c'est le théorème des deux
+                fonds (Black, 1972). Seule la pondération \(\frac{A}{\lambda}\) dépend de l'investisseur.</p>
+        </div>
 
         <!-- 9 -->
         <h2 id="cso"><span class="num">9</span>Conditions du second ordre</h2>
 
-        <p>La matrice hessienne de \(f\) est</p>
+        <p>La fonction objectif \(f(\bw) = \bw^\top\bmu - \frac{\lambda}{2}\bw^\top\bS\bw\) a pour hessienne</p>
         \[
-        \nabla^2 f(\bw) = \frac{\partial}{\partial \bw^\top}\Big[(\bmu - r_f\bone) - \gamma\,\bS\,\bw\Big] =
-        -\gamma\,\bS.
+        \nabla^2 f(\bw) = -\lambda\,\bS.
         \]
-        <p>Comme \(\gamma > 0\) et \(\bS\) est définie positive, la hessienne est <strong>définie négative</strong> en
-            tout point : pour tout \(\mathbf{x} \neq \mathbf{0}\), \(\mathbf{x}^\top(-\gamma\bS)\mathbf{x} = -\gamma\,
-            \mathbf{x}^\top\bS\,\mathbf{x} < 0\).</p>
-        <p>La fonction \(f\) est donc strictement concave sur \(\mathbb{R}^n\). Le point stationnaire \(\bw^*\) est son
-            <strong>unique maximum global</strong>.</p>
-
-        <h3>Valeur à l'optimum</h3>
-        <p>En posant \(\boldsymbol{\delta} = \bmu - r_f\bone\) et en substituant \(\bw^* = \frac{1}{\gamma}\bS^{-1}
-            \boldsymbol{\delta}\) :</p>
-        \[
-        \begin{aligned}
-        f(\bw^*) &= \frac{1}{\gamma}\,\boldsymbol{\delta}^\top\bS^{-1}\boldsymbol{\delta}
-        - \frac{\gamma}{2}\cdot\frac{1}{\gamma^2}\,\boldsymbol{\delta}^\top\bS^{-1}\bS\,\bS^{-1}\boldsymbol{\delta} \\[4pt]
-        &= \frac{1}{2\gamma}\,\boldsymbol{\delta}^\top\bS^{-1}\boldsymbol{\delta}
-        = \frac{SR_T^2}{2\gamma},
-        \end{aligned}
-        \]
-        <p>où \(SR_T^2 = \boldsymbol{\delta}^\top\bS^{-1}\boldsymbol{\delta}\) est le carré du ratio de Sharpe maximal
-            atteignable (celui du portefeuille tangent, voir ci-dessous). L'équivalent certain optimal est donc
-            \(EC^* = W_0(1+r_f) + W_0\,\frac{SR_T^2}{2\gamma}\).</p>
+        <p>Comme \(\lambda > 0\) et \(\bS\) est définie positive, pour tout \(\mathbf{x} \neq \mathbf{0}\) :
+            \(\mathbf{x}^\top(-\lambda\bS)\,\mathbf{x} = -\lambda\,\mathbf{x}^\top\bS\,\mathbf{x} < 0\). La hessienne
+            est définie négative et \(f\) est strictement concave.</p>
+        <p>L'ensemble admissible \(\{\bw : \bone^\top\bw = 1\}\) est un hyperplan, donc un ensemble convexe. Maximiser
+            une fonction strictement concave sur un ensemble convexe donne au plus une solution, et tout point qui
+            vérifie les conditions du premier ordre est le maximum. Le portefeuille \(\bw^*(\lambda)\) est donc
+            l'<strong>unique maximum global</strong>.</p>
 
         <!-- 10 -->
-        <h2 id="interpretation"><span class="num">10</span>Interprétation : un actif, deux fonds</h2>
+        <h2 id="moments"><span class="num">10</span>Rendement espéré et variance</h2>
 
-        <h3>Cas d'un seul actif risqué</h3>
-        <p>Avec \(n = 1\), \(\bS = \sigma^2\) et \(\bmu = \mu\), la solution devient</p>
-        \[
-        w^* = \frac{\mu - r_f}{\gamma\,\sigma^2}.
-        \]
-        <p>La part risquée augmente avec la prime de risque \(\mu - r_f\) et diminue avec la variance \(\sigma^2\) et avec
-            l'aversion au risque \(\gamma\). Si \(\mu < r_f\), l'investisseur vend l'actif à découvert.</p>
-
-        <h3>Séparation en deux fonds</h3>
-        <p>Notons \(k = \bone^\top\bS^{-1}(\bmu - r_f\bone)\) et supposons \(k > 0\). On peut écrire</p>
-        \[
-        \bw^* = \frac{k}{\gamma}\;\underbrace{\frac{\bS^{-1}(\bmu - r_f\bone)}{\bone^\top\bS^{-1}(\bmu -
-        r_f\bone)}}_{\bw_T}.
-        \]
-        <p>Le vecteur \(\bw_T\) a des poids qui somment à 1 et ne dépend <strong>ni de \(a\) ni de \(W_0\)</strong> :
-            c'est le <strong>portefeuille tangent</strong>, celui qui maximise le ratio de Sharpe. Tous les investisseurs
-            CARA, quelle que soit leur aversion au risque, détiennent :</p>
-        <ul class="steps">
-            <li>une fraction \(\frac{k}{\gamma}\) de leur richesse dans le même portefeuille risqué \(\bw_T\) ;</li>
-            <li>le reste, \(1 - \frac{k}{\gamma}\), dans l'actif sans risque.</li>
-        </ul>
-        <p>Seule la proportion entre ces deux « fonds » varie d'un investisseur à l'autre. C'est le théorème de
-            séparation de Tobin.</p>
-
-        <!-- 11 -->
-        <h2 id="sansrf"><span class="num">11</span>Variante sans actif sans risque</h2>
-
-        <p>Sans actif sans risque, toute la richesse est investie dans les \(n\) actifs risqués et la contrainte
-            budgétaire devient explicite. En reprenant les étapes 3 à 7 avec \(W_1 = W_0(1 + \bw^\top\bR)\), on obtient
-            le problème</p>
-        \[
-        \max_{\bw}\;\; \bw^\top\bmu - \frac{\gamma}{2}\,\bw^\top\bS\,\bw
-        \qquad \text{s.c.} \qquad \bone^\top\bw = 1.
-        \]
-
-        <h3>Lagrangien</h3>
-        \[
-        \mathcal{L}(\bw, \lambda) = \bw^\top\bmu - \frac{\gamma}{2}\,\bw^\top\bS\,\bw + \lambda\,\big(1 -
-        \bone^\top\bw\big).
-        \]
-
-        <h3>Conditions du premier ordre</h3>
-        \[
-        \begin{gathered}
-        \frac{\partial \mathcal{L}}{\partial \bw} = \bmu - \gamma\,\bS\,\bw - \lambda\,\bone = \mathbf{0}
-        \\[4pt]
-        \Longrightarrow\quad
-        \bw = \frac{1}{\gamma}\,\bS^{-1}\big(\bmu - \lambda\,\bone\big),
-        \end{gathered}
-        \]
-        \[
-        \frac{\partial \mathcal{L}}{\partial \lambda} = 1 - \bone^\top\bw = 0.
-        \]
-
-        <h3>Détermination du multiplicateur</h3>
-        <p>On pose les deux scalaires \(B = \bone^\top\bS^{-1}\bmu\) et \(C = \bone^\top\bS^{-1}\bone > 0\). En
-            injectant \(\bw\) dans la contrainte :</p>
+        <h3>Rendement espéré</h3>
         \[
         \begin{aligned}
-        &\frac{1}{\gamma}\Big(\bone^\top\bS^{-1}\bmu - \lambda\,\bone^\top\bS^{-1}\bone\Big) = 1 \\[4pt]
-        \Longleftrightarrow\quad & B - \lambda C = \gamma \\[4pt]
-        \Longleftrightarrow\quad & \lambda = \frac{B - \gamma}{C}.
+        \E[R_p^*] &= \bmu^\top\bw^* \\[4pt]
+        &= \frac{\bmu^\top\bS^{-1}\bone}{C} + \frac{1}{\lambda}\Big(\bmu^\top\bS^{-1}\bmu -
+        \frac{A}{C}\,\bmu^\top\bS^{-1}\bone\Big) \\[4pt]
+        &= \frac{A}{C} + \frac{1}{\lambda}\Big(B - \frac{A^2}{C}\Big)
+        = \frac{A}{C} + \frac{D}{\lambda\,C}.
         \end{aligned}
         \]
 
-        <h3>Solution</h3>
-        <p>En remplaçant \(\lambda\) dans l'expression de \(\bw\) :</p>
+        <h3>Variance</h3>
+        <p>On développe \(\bw^{*\top}\bS\bw^*\) avec \(\bw^* = \bw_{\text{GMV}} + \frac{1}{\lambda}\bz\) :</p>
+        \[
+        \sigma_p^{*2} = \bw_{\text{GMV}}^\top\bS\,\bw_{\text{GMV}}
+        + \frac{2}{\lambda}\,\bw_{\text{GMV}}^\top\bS\,\bz
+        + \frac{1}{\lambda^2}\,\bz^\top\bS\,\bz.
+        \]
+        <p>On calcule chaque terme :</p>
         \[
         \begin{aligned}
-        \bw^* &= \frac{1}{\gamma}\,\bS^{-1}\bmu - \frac{B-\gamma}{\gamma\,C}\,\bS^{-1}\bone \\[4pt]
-        &= \frac{\bS^{-1}\bone}{C} + \frac{1}{\gamma}\,\bS^{-1}\Big(\bmu - \frac{B}{C}\,\bone\Big).
+        \bw_{\text{GMV}}^\top\bS\,\bw_{\text{GMV}} &= \frac{1}{C}, \\[6pt]
+        \bw_{\text{GMV}}^\top\bS\,\bz &= \frac{1}{C}\,\bone^\top\bS^{-1}\bS\,\bz = \frac{1}{C}\,\bone^\top\bz = 0,
+        \\[6pt]
+        \bz^\top\bS\,\bz &= \Big(\bmu - \frac{A}{C}\bone\Big)^{\!\top}\bS^{-1}\Big(\bmu - \frac{A}{C}\bone\Big) \\[4pt]
+        &= B - 2\,\frac{A}{C}\,A + \frac{A^2}{C^2}\,C
+        = B - \frac{A^2}{C} = \frac{D}{C}.
         \end{aligned}
         \]
+        <p>Le terme croisé est nul : le GMV est non corrélé avec tout portefeuille autofinancé. D'où :</p>
 
         <div class="result">
-            <span class="label">Solution sans actif sans risque</span>
+            <span class="label">Moments du portefeuille optimal</span>
             \[
-            \bw^* = \underbrace{\frac{\bS^{-1}\bone}{\bone^\top\bS^{-1}\bone}}_{\bw_{\text{GMV}}}
-            \;+\; \frac{1}{\gamma}\,\bS^{-1}\Big(\bmu - \frac{B}{C}\,\bone\Big).
+            \begin{gathered}
+            \E[R_p^*] = \frac{A}{C} + \frac{1}{\lambda}\,\frac{D}{C},
+            \\[6pt]
+            \sigma_p^{*2} = \frac{1}{C} + \frac{1}{\lambda^2}\,\frac{D}{C}.
+            \end{gathered}
             \]
         </div>
+        <p>Quand \(\lambda\) diminue, le rendement espéré et la variance augmentent tous les deux. Quand \(\lambda \to
+            \infty\), on retrouve le GMV, de rendement \(\frac{A}{C}\) et de variance \(\frac{1}{C}\).</p>
 
-        <p>Le premier terme est le <strong>portefeuille de variance minimale globale</strong> (GMV), dont les poids
-            somment à 1. Le second est un portefeuille « d'arbitrage » dont les poids somment à zéro :
-            \(\frac{1}{\gamma}\big(B - \frac{B}{C}\,C\big) = 0\). Il s'écarte du GMV vers les actifs à forte espérance de
-            rendement, d'autant plus que \(\gamma\) est faible. Quand \(\gamma \to \infty\), l'investisseur détient le
-            GMV.</p>
-        <p>Les conditions du second ordre sont satisfaites pour la même raison qu'en section 9 : l'objectif est
-            strictement concave et la contrainte est linéaire, donc \(\bw^*\) est l'unique maximum.</p>
+        <!-- 11 -->
+        <h2 id="frontiere"><span class="num">11</span>Lien avec la frontière efficiente</h2>
 
-        <!-- 12 -->
-        <h2 id="exemple"><span class="num">12</span>Exemple numérique</h2>
-
-        <p>Deux actifs risqués et un actif sans risque, avec \(r_f = 2\%\), \(\gamma = aW_0 = 4\) et :</p>
+        <p>On élimine \(\lambda\) entre les deux moments. Avec \(m = \E[R_p^*]\), la première équation donne</p>
         \[
-        \begin{gathered}
-        \bmu = \begin{pmatrix} 6\% \\ 10\% \end{pmatrix},
-        \quad
-        \sigma_1 = 15\%,\;\; \sigma_2 = 25\%,\;\; \rho = 0{,}3
-        \\[6pt]
-        \Longrightarrow\quad
-        \bS = \begin{pmatrix} 0{,}0225 & 0{,}01125 \\ 0{,}01125 & 0{,}0625 \end{pmatrix}.
-        \end{gathered}
+        m - \frac{A}{C} = \frac{D}{\lambda\,C}
+        \quad\Longleftrightarrow\quad
+        \frac{1}{\lambda} = \frac{C}{D}\Big(m - \frac{A}{C}\Big).
         \]
-        <p>La covariance vaut \(\rho\,\sigma_1\sigma_2 = 0{,}3 \times 0{,}15 \times 0{,}25 = 0{,}01125\).</p>
-
-        <h3>Inverse de la matrice de covariance</h3>
-        <p>Pour une matrice \(2\times 2\), on échange les termes diagonaux, on change le signe des termes hors diagonale
-            et on divise par le déterminant :</p>
+        <p>On remplace dans la variance :</p>
         \[
         \begin{aligned}
-        \det\bS &= 0{,}0225 \times 0{,}0625 - 0{,}01125^2 = 0{,}00127969, \\[6pt]
-        \bS^{-1} &= \frac{1}{0{,}00127969}\begin{pmatrix} 0{,}0625 & -0{,}01125 \\ -0{,}01125 & 0{,}0225
-        \end{pmatrix}.
+        \sigma_p^{*2}
+        &= \frac{1}{C} + \frac{C^2}{D^2}\Big(m - \frac{A}{C}\Big)^2\frac{D}{C}
+        = \frac{1}{C} + \frac{C}{D}\Big(m - \frac{A}{C}\Big)^2 \\[4pt]
+        &= \frac{C\,m^2 - 2A\,m + B}{D}.
         \end{aligned}
         \]
+        <p>Pour la dernière égalité, on développe le carré et on utilise \(\frac{1}{C} + \frac{A^2}{CD} = \frac{D +
+            A^2}{CD} = \frac{BC}{CD} = \frac{B}{D}\).</p>
 
-        <h3>Poids optimaux</h3>
-        <p>Les primes de risque sont \(\bmu - r_f\bone = (0{,}04;\ 0{,}08)^\top\). On calcule :</p>
-        \[
-        \begin{aligned}
-        &\bS^{-1}(\bmu - r_f\bone) \\[4pt]
-        &\quad= \frac{1}{0{,}00127969}\begin{pmatrix} 0{,}0625\times 0{,}04 - 0{,}01125\times
-        0{,}08 \\ -0{,}01125\times 0{,}04 + 0{,}0225\times 0{,}08 \end{pmatrix} \\[4pt]
-        &\quad= \frac{1}{0{,}00127969}\begin{pmatrix} 0{,}0016 \\ 0{,}00135 \end{pmatrix}
-        = \begin{pmatrix} 1{,}2503 \\ 1{,}0549 \end{pmatrix}.
-        \end{aligned}
-        \]
-        <p>On divise par \(\gamma = 4\) :</p>
-        \[
-        \begin{gathered}
-        \bw^* = \frac{1}{4}\begin{pmatrix} 1{,}2503 \\ 1{,}0549 \end{pmatrix} = \begin{pmatrix} 31{,}3\% \\ 26{,}4\%
-        \end{pmatrix},
-        \\[6pt]
-        w_f^* = 1 - 0{,}313 - 0{,}264 = 42{,}4\%.
-        \end{gathered}
-        \]
-
-        <table class="num">
-            <thead>
-                <tr>
-                    <th>Grandeur</th>
-                    <th>Valeur</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td>Poids actif 1 / actif 2 / sans risque</td>
-                    <td>31,3 % / 26,4 % / 42,4 %</td>
-                </tr>
-                <tr>
-                    <td>Portefeuille tangent \(\bw_T\)</td>
-                    <td>54,2 % / 45,8 % (soit 32/59 et 27/59)</td>
-                </tr>
-                <tr>
-                    <td>Part investie dans le tangent, \(k/\gamma\)</td>
-                    <td>57,6 %</td>
-                </tr>
-                <tr>
-                    <td>Rendement espéré du portefeuille</td>
-                    <td>5,36 %</td>
-                </tr>
-                <tr>
-                    <td>Volatilité du portefeuille</td>
-                    <td>9,17 %</td>
-                </tr>
-                <tr>
-                    <td>Équivalent certain (en rendement)</td>
-                    <td>3,68 %</td>
-                </tr>
-            </tbody>
-        </table>
-        <p>L'équivalent certain en rendement vaut \(r_f + \frac{SR_T^2}{2\gamma}\). L'investisseur valorise ce
-            portefeuille risqué comme un placement sûr à 3,68 %, soit 1,68 point de plus que l'actif sans risque.</p>
-
-        <!-- 13 -->
-        <h2 id="limites"><span class="num">13</span>Hypothèses et limites</h2>
-        <ul class="steps">
-            <li><strong>Normalité.</strong> L'équivalence exacte avec le critère moyenne-variance repose sur la loi
-                normale. Avec des rendements asymétriques ou à queues épaisses, \(\E[e^{-aW_1}]\) dépend aussi des
-                moments d'ordre supérieur.</li>
-            <li><strong>Richesse négative.</strong> La loi normale donne une probabilité non nulle à \(W_1 < 0\). L'utilité
-                CARA est définie pour toute richesse réelle, ce qui rend le cadre cohérent, mais peu réaliste pour des
-                actifs à responsabilité limitée.</li>
-            <li><strong>Effet richesse.</strong> Des montants risqués indépendants de la richesse sont contraires à
-                l'observation empirique. L'utilité CRRA (puissance) corrige ce point, mais sans solution fermée aussi
-                simple.</li>
-            <li><strong>Estimation.</strong> En pratique, \(\bmu\) et \(\bS\) sont estimés. La solution
-                \(\bS^{-1}(\bmu - r_f\bone)\) est très sensible aux erreurs sur \(\bmu\), d'où les poids souvent extrêmes
-                des portefeuilles de Markowitz non contraints.</li>
-            <li><strong>Une période.</strong> Le modèle est statique : il ignore le rééquilibrage et la variation des
-                opportunités d'investissement dans le temps.</li>
-        </ul>
+        <div class="result">
+            <span class="label">Conclusion</span>
+            <p>La relation \(\sigma^2 = \frac{C\,m^2 - 2A\,m + B}{D}\) est l'équation de la frontière de portefeuilles
+                de Markowitz : une hyperbole dans le plan \((\sigma, m)\), de sommet le GMV. Comme \(\lambda > 0\) et \(D >
+                0\), on a toujours \(m > \frac{A}{C}\). Quand \(\lambda\) parcourt \(]0, +\infty[\), le portefeuille
+                \(\bw^*(\lambda)\) décrit donc exactement la <strong>branche supérieure</strong> de l'hyperbole, c'est-à-dire
+                la frontière efficiente. Chaque niveau d'aversion au risque choisit un point de cette frontière.</p>
+        </div>
 
         <footer>Cédric Masset · HEIG-VD</footer>
     </main>
