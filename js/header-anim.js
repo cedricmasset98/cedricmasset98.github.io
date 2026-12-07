@@ -72,37 +72,46 @@
         for (var r = 0; r <= 7; r++) { var y = H * 0.5 + r * H * 0.5 / 7; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
 
         var dx = W / (N - 1), span = (hi - lo) || 1;
+        function yOf(v) { return H * (0.955 - 0.27 * (v - lo) / span); }
         var xs = [], ys = [];
-        // N + 1 points: the extra one sits just past the right edge and slides in,
-        // so the curve always reaches the edge instead of receding then jumping back.
-        for (var i = 0; i <= N; i++) { xs.push(i * dx - off * dx); ys.push(H * (0.955 - 0.27 * (P[i] - lo) / span)); }
-        var cut = prog >= 1 ? N + 1 : Math.max(2, Math.floor(N * ease));
+        // N + 1 points: the extra one sits just past the right edge and slides in.
+        for (var i = 0; i <= N; i++) { xs.push(i * dx - off * dx); ys.push(yOf(P[i])); }
+        // The tip lies between points a and a + 1, at fraction fr. During the intro it moves
+        // continuously (no point-by-point jumps); once live it stays glued to the right edge.
+        var a, fr;
+        if (prog >= 1) { a = N - 1; fr = off; }
+        else { var f = (N - 1) * ease; a = Math.floor(f); fr = f - a; }
+        var cut = a + 1;
+        var tx = xs[a] + (xs[a + 1] - xs[a]) * fr, ty = ys[a] + (ys[a + 1] - ys[a]) * fr;
 
         var ag = ctx.createLinearGradient(0, H * 0.65, 0, H);
         ag.addColorStop(0, 'rgba(78,88,112,0.95)'); ag.addColorStop(1, 'rgba(40,46,60,0.9)');
         ctx.fillStyle = ag; ctx.beginPath(); ctx.moveTo(xs[0], H);
         for (i = 0; i < cut; i++) ctx.lineTo(xs[i], ys[i]);
-        ctx.lineTo(xs[cut - 1], H); ctx.closePath(); ctx.fill();
+        ctx.lineTo(tx, ty); ctx.lineTo(tx, H); ctx.closePath(); ctx.fill();
 
         var vm = Math.max.apply(null, V);
         vmS = vmS ? vmS + (vm - vmS) * 0.05 : vm;                    // smoothed, like lo/hi, so bars don't rescale abruptly
-        for (i = 0; i < cut; i++) {
-            var h = Math.min(V[i] / vmS, 1.2) * H * 0.1 * ease;
+        for (i = 0; i <= cut && i <= N; i++) {
+            var h = Math.min(V[i] / vmS, 1.2) * H * 0.1 * ease * (i === cut ? fr : 1);  // next bar grows in
             ctx.fillStyle = (P[i] >= (i ? P[i - 1] : P[i])) ? 'rgba(150,162,185,0.5)' : 'rgba(95,106,128,0.5)';
             ctx.fillRect(xs[i] - dx * 0.3, H - h, dx * 0.6, h);
         }
 
-        ctx.setLineDash([5, 5]); ctx.strokeStyle = 'rgba(175,186,206,0.5)'; ctx.lineWidth = 1.2; ctx.beginPath();
-        for (i = 29; i < cut; i++) { var s = 0; for (var q = i - 29; q <= i; q++) s += P[q]; var my = H * (0.955 - 0.27 * (s / 30 - lo) / span); i === 29 ? ctx.moveTo(xs[i], my) : ctx.lineTo(xs[i], my); }
-        ctx.stroke(); ctx.setLineDash([]);
+        function ma(i) { var s = 0; for (var q = i - 29; q <= i; q++) s += P[q]; return yOf(s / 30); }
+        if (a >= 29) {
+            ctx.setLineDash([5, 5]); ctx.strokeStyle = 'rgba(175,186,206,0.5)'; ctx.lineWidth = 1.2; ctx.beginPath();
+            for (i = 29; i < cut; i++) i === 29 ? ctx.moveTo(xs[i], ma(i)) : ctx.lineTo(xs[i], ma(i));
+            var m0 = ma(a); ctx.lineTo(tx, m0 + (ma(a + 1) - m0) * fr);
+            ctx.stroke(); ctx.setLineDash([]);
+        }
 
         ctx.lineJoin = 'round';
-        ctx.strokeStyle = 'rgba(240,184,90,0.25)'; ctx.lineWidth = 7; path(xs, ys, cut); ctx.stroke();
-        ctx.strokeStyle = '#F0B85A'; ctx.lineWidth = 2; path(xs, ys, cut); ctx.stroke();
+        function curve() { path(xs, ys, cut); ctx.lineTo(tx, ty); }
+        ctx.strokeStyle = 'rgba(240,184,90,0.25)'; ctx.lineWidth = 7; curve(); ctx.stroke();
+        ctx.strokeStyle = '#F0B85A'; ctx.lineWidth = 2; curve(); ctx.stroke();
 
-        var lx = xs[cut - 1], ly = ys[cut - 1];
-        if (cut === N + 1) { lx = W; ly = ys[N - 1] + (ys[N] - ys[N - 1]) * off; } // live dot glued to the right edge
-        if (prog >= 1) { ctx.strokeStyle = 'rgba(240,184,90,0.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(W, ly); ctx.stroke(); }
+        var lx = tx, ly = ty;
         var pulse = reduce ? 0.5 : (Math.sin(now / 400) + 1) / 2;
         ctx.fillStyle = 'rgba(240,184,90,' + (0.15 + 0.2 * pulse) + ')'; ctx.beginPath(); ctx.arc(lx, ly, 6 + 5 * pulse, 0, 7); ctx.fill();
         ctx.fillStyle = '#fae8c4'; ctx.beginPath(); ctx.arc(lx, ly, 3, 0, 7); ctx.fill();
