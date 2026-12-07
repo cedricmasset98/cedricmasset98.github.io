@@ -1080,6 +1080,21 @@ footer {
 	border-top: 1px solid #e2e2e8
 }
 
+#about .cipher-key a {
+	color: inherit;
+	text-decoration: none;
+	transition: color .2s ease
+}
+
+#about .cipher-key a:hover,
+#about .cipher-key a:focus {
+	color: var(--gold)
+}
+
+#about .cipher-key .fa {
+	margin-right: 4px
+}
+
 @media only screen and (max-width: 750px) {
 	#about .cipher-card {
 		padding: 18px 16px
