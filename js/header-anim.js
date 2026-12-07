@@ -48,7 +48,7 @@
 
     // lastTick starts at the end of the intro, so the first slide begins at off = 0
     // instead of shifting the whole curve by one step in a single frame.
-    var t0 = performance.now(), lastTick = t0 + INTRO, visible = true, running = false, vmS = 0, flashT = -1e9;
+    var t0 = performance.now(), lastTick = t0 + INTRO, visible = true, running = false, vmS = 0, flashT = -1e9, ticks = 0;
     if ('IntersectionObserver' in window) {
         new IntersectionObserver(function (e) { visible = e[0].isIntersecting; if (visible) start(); }).observe(lead);
     }
@@ -71,7 +71,7 @@
         var live = !reduce && now - t0 > INTRO;
         if (live) {
             if (now - lastTick > 3 * TICK) lastTick = now;           // back from a hidden tab: no catch-up burst
-            while (now - lastTick >= TICK) { step(); P.shift(); V.shift(); lastTick += TICK; flashT = lastTick; }
+            while (now - lastTick >= TICK) { step(); P.shift(); V.shift(); lastTick += TICK; flashT = lastTick; ticks++; }
         }
         var off = live ? (now - lastTick) / TICK : 0;
         var prog = reduce ? 1 : Math.min(1, (now - t0) / INTRO), ease = 1 - Math.pow(1 - prog, 3);
@@ -84,12 +84,17 @@
         rg.addColorStop(0, 'rgba(80,92,120,0.35)'); rg.addColorStop(1, 'rgba(80,92,120,0)');
         ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
 
-        ctx.strokeStyle = 'rgba(170,180,200,0.07)'; ctx.lineWidth = 1;
-        var cols = Math.round(W / 60);
-        for (var c = 0; c <= cols; c++) { var x = c * W / cols; ctx.beginPath(); ctx.moveTo(x, H * 0.5); ctx.lineTo(x, H); ctx.stroke(); }
-        for (var r = 0; r <= 7; r++) { var y = H * 0.5 + r * H * 0.5 / 7; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
-
         var dx = W / (N - 1), span = (hi - lo) || 1;
+
+        // Grid: fades in from the title area (no hard top edge); vertical lines are anchored
+        // to the data, one every k points, and scroll with the curve.
+        var gg = ctx.createLinearGradient(0, H * 0.32, 0, H * 0.66);
+        gg.addColorStop(0, 'rgba(170,180,200,0)'); gg.addColorStop(1, 'rgba(170,180,200,0.07)');
+        ctx.strokeStyle = gg; ctx.lineWidth = 1; ctx.beginPath();
+        var k = Math.max(1, Math.round(60 / dx)), gs = H * 0.5 / 7;
+        for (var c = (k - ticks % k) % k; c <= N; c += k) { var x = c * dx - off * dx; ctx.moveTo(x, H * 0.32); ctx.lineTo(x, H); }
+        for (var y = H; y > H * 0.32; y -= gs) { var yy = Math.round(y) - 0.5; ctx.moveTo(0, yy); ctx.lineTo(W, yy); }
+        ctx.stroke();
         function yOf(v) { return H * (0.955 - 0.27 * (v - lo) / span); }
         var xs = [], ys = [];
         // N + 1 points: the extra one sits just past the right edge and slides in.
