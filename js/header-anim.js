@@ -10,6 +10,17 @@
     var ctx = cv.getContext('2d');
     if (!ctx) return;
 
+    // Fine grain (a few levels of brightness at most) that breaks the banding of the dark
+    // gradients, which otherwise show as concentric, slightly tinted rings.
+    var grain = (function () {
+        var g = document.createElement('canvas'); g.width = g.height = 128;
+        var gc = g.getContext('2d'); if (!gc) return null;
+        var im = gc.createImageData(128, 128), d = im.data;
+        for (var p = 0; p < d.length; p += 4) { d[p] = d[p + 1] = d[p + 2] = 255; d[p + 3] = Math.floor(Math.random() * 6); }
+        gc.putImageData(im, 0, 0);
+        return ctx.createPattern(g, 'repeat');
+    })();
+
     var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var W, H, N, dpr = Math.min(window.devicePixelRatio || 1, 2);
     var INTRO = 2600, TICK = 900;
@@ -112,6 +123,11 @@
         ctx.fillStyle = ag; ctx.beginPath(); ctx.moveTo(xs[0], H);
         for (i = 0; i < cut; i++) ctx.lineTo(xs[i], ys[i]);
         ctx.lineTo(tx, ty); ctx.lineTo(tx, H); ctx.closePath(); ctx.fill();
+
+        if (grain) {                                                   // one grain pixel per screen pixel
+            ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.fillStyle = grain; ctx.fillRect(0, 0, cv.width, cv.height); ctx.restore();
+        }
 
         var vm = Math.max.apply(null, V);
         vmS = vmS ? vmS + (vm - vmS) * 0.05 : vm;                    // smoothed, like lo/hi, so bars don't rescale abruptly
