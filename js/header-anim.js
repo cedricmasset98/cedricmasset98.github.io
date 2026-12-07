@@ -38,7 +38,9 @@
     size();
     var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(size, 150); });
 
-    var t0 = performance.now(), lastTick = t0, visible = true, running = false;
+    // lastTick starts at the end of the intro, so the first slide begins at off = 0
+    // instead of shifting the whole curve by one step in a single frame.
+    var t0 = performance.now(), lastTick = t0 + INTRO, visible = true, running = false, vmS = 0;
     if ('IntersectionObserver' in window) {
         new IntersectionObserver(function (e) { visible = e[0].isIntersecting; if (visible) start(); }).observe(lead);
     }
@@ -48,8 +50,12 @@
 
     function draw(now) {
         if (!visible) { running = false; return; }
-        if (!reduce && now - t0 > INTRO && now - lastTick > TICK) { step(); P.shift(); V.shift(); lastTick = now; }
-        var off = (!reduce && now - t0 > INTRO) ? Math.min(1, (now - lastTick) / TICK) : 0;
+        var live = !reduce && now - t0 > INTRO;
+        if (live) {
+            if (now - lastTick > 3 * TICK) lastTick = now;           // back from a hidden tab: no catch-up burst
+            while (now - lastTick >= TICK) { step(); P.shift(); V.shift(); lastTick += TICK; }
+        }
+        var off = live ? (now - lastTick) / TICK : 0;
         var prog = reduce ? 1 : Math.min(1, (now - t0) / INTRO), ease = 1 - Math.pow(1 - prog, 3);
         var tlo = Math.min.apply(null, P), thi = Math.max.apply(null, P);
         lo += (tlo - lo) * 0.05; hi += (thi - hi) * 0.05;
@@ -67,8 +73,10 @@
 
         var dx = W / (N - 1), span = (hi - lo) || 1;
         var xs = [], ys = [];
-        for (var i = 0; i < N; i++) { xs.push(i * dx - off * dx); ys.push(H * (0.955 - 0.27 * (P[i] - lo) / span)); }
-        var cut = Math.max(2, Math.floor(N * ease));
+        // N + 1 points: the extra one sits just past the right edge and slides in,
+        // so the curve always reaches the edge instead of receding then jumping back.
+        for (var i = 0; i <= N; i++) { xs.push(i * dx - off * dx); ys.push(H * (0.955 - 0.27 * (P[i] - lo) / span)); }
+        var cut = prog >= 1 ? N + 1 : Math.max(2, Math.floor(N * ease));
 
         var ag = ctx.createLinearGradient(0, H * 0.65, 0, H);
         ag.addColorStop(0, 'rgba(78,88,112,0.95)'); ag.addColorStop(1, 'rgba(40,46,60,0.9)');
@@ -77,8 +85,9 @@
         ctx.lineTo(xs[cut - 1], H); ctx.closePath(); ctx.fill();
 
         var vm = Math.max.apply(null, V);
+        vmS = vmS ? vmS + (vm - vmS) * 0.05 : vm;                    // smoothed, like lo/hi, so bars don't rescale abruptly
         for (i = 0; i < cut; i++) {
-            var h = V[i] / vm * H * 0.1 * ease;
+            var h = Math.min(V[i] / vmS, 1.2) * H * 0.1 * ease;
             ctx.fillStyle = (P[i] >= (i ? P[i - 1] : P[i])) ? 'rgba(150,162,185,0.5)' : 'rgba(95,106,128,0.5)';
             ctx.fillRect(xs[i] - dx * 0.3, H - h, dx * 0.6, h);
         }
@@ -92,6 +101,7 @@
         ctx.strokeStyle = '#F0B85A'; ctx.lineWidth = 2; path(xs, ys, cut); ctx.stroke();
 
         var lx = xs[cut - 1], ly = ys[cut - 1];
+        if (cut === N + 1) { lx = W; ly = ys[N - 1] + (ys[N] - ys[N - 1]) * off; } // live dot glued to the right edge
         if (prog >= 1) { ctx.strokeStyle = 'rgba(240,184,90,0.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(W, ly); ctx.stroke(); }
         var pulse = reduce ? 0.5 : (Math.sin(now / 400) + 1) / 2;
         ctx.fillStyle = 'rgba(240,184,90,' + (0.15 + 0.2 * pulse) + ')'; ctx.beginPath(); ctx.arc(lx, ly, 6 + 5 * pulse, 0, 7); ctx.fill();
