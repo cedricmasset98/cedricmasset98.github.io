@@ -18,10 +18,18 @@
     function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
     function gauss() { var u = 0, v = 0; while (!u) u = rnd(); while (!v) v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
 
-    var P = [], V = [], last = 100, lo, hi;
-    function step() { var r = 0.0006 + 0.013 * gauss(); last *= Math.exp(r); P.push(last); V.push(Math.abs(r) * (0.6 + 0.8 * rnd())); }
+    // Returns follow a GARCH(1,1): sigma2 = omega + alpha * eps^2 + beta * sigma2,
+    // so calm and agitated periods cluster as on real markets (long-run daily vol 1.3 %).
+    var VOL = 0.013, ALPHA = 0.10, BETA = 0.86, OMEGA = VOL * VOL * (1 - ALPHA - BETA);
+    var P = [], V = [], last = 100, s2, eps, lo, hi;
+    function step() {
+        s2 = OMEGA + ALPHA * eps * eps + BETA * s2;
+        var sig = Math.sqrt(s2); eps = sig * gauss();
+        var r = 0.0006 + eps; last *= Math.exp(r); P.push(last);
+        V.push((0.5 * sig + Math.abs(r)) * (0.6 + 0.8 * rnd()));   // volume rises with volatility
+    }
     function build() {
-        P = []; V = []; last = 100; seed = 7;
+        P = []; V = []; last = 100; seed = 7; s2 = VOL * VOL; eps = 0;
         for (var i = 0; i < N + 1; i++) step();
         var a = Math.floor(N * 0.35), b = Math.floor(N * 0.56);
         for (var j = a; j < N + 1; j++) P[j] *= 1 + 0.006 * (Math.min(j, b) - a) * (170 / N);
@@ -40,11 +48,21 @@
 
     // lastTick starts at the end of the intro, so the first slide begins at off = 0
     // instead of shifting the whole curve by one step in a single frame.
-    var t0 = performance.now(), lastTick = t0 + INTRO, visible = true, running = false, vmS = 0;
+    var t0 = performance.now(), lastTick = t0 + INTRO, visible = true, running = false, vmS = 0, flashT = -1e9;
     if ('IntersectionObserver' in window) {
         new IntersectionObserver(function (e) { visible = e[0].isIntersecting; if (visible) start(); }).observe(lead);
     }
     function start() { if (!running) { running = true; requestAnimationFrame(draw); } }
+
+    var heads = lead.querySelectorAll('#lead-content h1, #lead-content h2');
+    function overlapsText(x1, y1, x2, y2) {
+        var L = lead.getBoundingClientRect();
+        for (var k = 0; k < heads.length; k++) {
+            var r = heads[k].getBoundingClientRect(), m = 12;
+            if (x1 < r.right - L.left + m && x2 > r.left - L.left - m && y1 < r.bottom - L.top + m && y2 > r.top - L.top - m) return true;
+        }
+        return false;
+    }
 
     function path(xs, ys, cut) { ctx.beginPath(); for (var i = 0; i < cut; i++) i ? ctx.lineTo(xs[i], ys[i]) : ctx.moveTo(xs[i], ys[i]); }
 
@@ -53,7 +71,7 @@
         var live = !reduce && now - t0 > INTRO;
         if (live) {
             if (now - lastTick > 3 * TICK) lastTick = now;           // back from a hidden tab: no catch-up burst
-            while (now - lastTick >= TICK) { step(); P.shift(); V.shift(); lastTick += TICK; }
+            while (now - lastTick >= TICK) { step(); P.shift(); V.shift(); lastTick += TICK; flashT = lastTick; }
         }
         var off = live ? (now - lastTick) / TICK : 0;
         var prog = reduce ? 1 : Math.min(1, (now - t0) / INTRO), ease = 1 - Math.pow(1 - prog, 3);
@@ -112,6 +130,37 @@
         ctx.strokeStyle = '#F0B85A'; ctx.lineWidth = 2; curve(); ctx.stroke();
 
         var lx = tx, ly = ty;
+
+        // Discreet mention, top-left of the chart area.
+        ctx.font = '400 11px "IBM Plex Mono", monospace'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+        var mTxt = 'SIMULATED PRICE \u00b7 GARCH(1,1)', mY = H * 0.5 + 18, mW = ctx.measureText(mTxt).width;
+        if (!overlapsText(16, mY - 10, 16 + mW, mY + 10)) {          // hidden where it would touch the title (e.g. on phones)
+            ctx.fillStyle = 'rgba(190,200,220,' + (0.4 * ease) + ')';
+            ctx.fillText(mTxt, 16, mY);
+        }
+
+        // Price tag above the live dot: last price and tick-to-tick change, flashing on each tick.
+        var tagA = reduce ? 1 : Math.max(0, Math.min(1, (now - t0 - INTRO) / 500));
+        if (tagA > 0) {
+            var pr = P[N - 1], ch = pr / P[N - 2] - 1, up = ch >= 0;
+            var col = up ? '127,199,154' : '224,122,106';
+            var fl = Math.max(0, 1 - (now - flashT) / 700);
+            var t1 = pr.toFixed(2), t2 = (up ? '\u25b2 ' : '\u25bc ') + Math.abs(ch * 100).toFixed(2) + ' %';
+            ctx.font = '400 13px "IBM Plex Mono", monospace'; var w1 = ctx.measureText(t1).width;
+            ctx.font = '400 11px "IBM Plex Mono", monospace'; var w2 = ctx.measureText(t2).width;
+            var bw = w1 + w2 + 30, bh = 24, bx = W - 14 - bw, by = Math.max(H * 0.5 + 34, ly - 18 - bh);
+            ctx.globalAlpha = tagA;
+            ctx.fillStyle = 'rgba(16,19,27,0.78)'; ctx.beginPath();
+            if (ctx.roundRect) ctx.roundRect(bx, by, bw, bh, 4); else ctx.rect(bx, by, bw, bh);
+            ctx.fill();
+            if (fl > 0) { ctx.fillStyle = 'rgba(' + col + ',' + (0.22 * fl) + ')'; ctx.fill(); }
+            ctx.strokeStyle = 'rgba(' + col + ',' + (0.35 + 0.45 * fl) + ')'; ctx.lineWidth = 1; ctx.stroke();
+            ctx.font = '400 13px "IBM Plex Mono", monospace'; ctx.fillStyle = '#fae8c4';
+            ctx.fillText(t1, bx + 10, by + bh / 2 + 0.5);
+            ctx.font = '400 11px "IBM Plex Mono", monospace'; ctx.fillStyle = 'rgb(' + col + ')';
+            ctx.fillText(t2, bx + 20 + w1, by + bh / 2 + 0.5);
+            ctx.globalAlpha = 1;
+        }
         var pulse = reduce ? 0.5 : (Math.sin(now / 400) + 1) / 2;
         ctx.fillStyle = 'rgba(240,184,90,' + (0.15 + 0.2 * pulse) + ')'; ctx.beginPath(); ctx.arc(lx, ly, 6 + 5 * pulse, 0, 7); ctx.fill();
         ctx.fillStyle = '#fae8c4'; ctx.beginPath(); ctx.arc(lx, ly, 3, 0, 7); ctx.fill();
