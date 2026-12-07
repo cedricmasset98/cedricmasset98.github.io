@@ -312,10 +312,7 @@ footer {
 }
 
 #lead-model .lm-label {
-	font-family: 'IBM Plex Mono', monospace;
-	font-size: 11px;
-	letter-spacing: 0.04em;
-	opacity: 0.75;
+	opacity: 0.85;
 	margin-bottom: 2px
 }
 

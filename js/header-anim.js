@@ -80,7 +80,7 @@
         model = document.createElement('div'); model.id = 'lead-model'; model.setAttribute('aria-hidden', 'true');
         var tex = function (src, el) { try { katex.render(src, el, { throwOnError: false, displayMode: false }); } catch (e) {} };
         var row = function (src, cls) { var d = document.createElement('div'); if (cls) d.className = cls; tex(src, d); model.appendChild(d); return d; };
-        var lab = document.createElement('div'); lab.className = 'lm-label'; lab.textContent = 'SIMULATED PRICE \u00b7 GARCH(1,1)'; model.appendChild(lab);
+        row('\\text{Simulated price} \\,\\cdot\\, \\mathrm{GARCH}(1,1)', 'lm-label');
         row('\\begin{aligned} r_t &= \\ln(P_t/P_{t-1}) = \\mu + \\varepsilon_t \\\\ \\varepsilon_t &= \\sigma_t\\, z_t, \\quad z_t \\sim \\mathcal{N}(0,1) \\\\ \\sigma_t^2 &= \\omega + \\alpha\\, \\varepsilon_{t-1}^2 + \\beta\\, \\sigma_{t-1}^2 \\end{aligned}');
         row('\\alpha = ' + ALPHA.toFixed(2) + ',\\;\\; \\beta = ' + BETA.toFixed(2) + ',\\;\\; \\mu = ' + (MU * 100).toFixed(2) + '\\,\\%,\\;\\; \\sigma_\\infty = ' + (VOL * 100).toFixed(2) + '\\,\\%');
         sigEl = row('', 'lm-sigma');
@@ -186,6 +186,7 @@
             var pr = P[N - 1], ch = pr / P[N - 2] - 1, up = ch >= 0;
             var col = up ? '127,199,154' : '224,122,106';
             var fl = Math.max(0, 1 - (now - flashT) / 700);
+            ctx.textBaseline = 'middle'; ctx.textAlign = 'left';   // set here: nothing else on the canvas sets it now
             var t1 = pr.toFixed(2), t2 = (up ? '\u25b2 ' : '\u25bc ') + Math.abs(ch * 100).toFixed(2) + ' %';
             ctx.font = '400 13px "IBM Plex Mono", monospace'; var w1 = ctx.measureText(t1).width;
             ctx.font = '400 11px "IBM Plex Mono", monospace'; var w2 = ctx.measureText(t2).width;
