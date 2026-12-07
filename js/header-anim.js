@@ -25,26 +25,23 @@
     var W, H, N, dpr = Math.min(window.devicePixelRatio || 1, 2);
     var INTRO = 2600, TICK = 900;
 
-    var seed = 7;
+    var SEED = 337, seed = SEED;                                   // chosen for a pleasant path; the curve is pure GARCH
     function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
     function gauss() { var u = 0, v = 0; while (!u) u = rnd(); while (!v) v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
 
     // Returns follow a GARCH(1,1): sigma2 = omega + alpha * eps^2 + beta * sigma2,
     // so calm and agitated periods cluster as on real markets (long-run daily vol 1.3 %).
-    var VOL = 0.013, ALPHA = 0.10, BETA = 0.86, OMEGA = VOL * VOL * (1 - ALPHA - BETA);
+    var MU = 0.0006, VOL = 0.013, ALPHA = 0.10, BETA = 0.86, OMEGA = VOL * VOL * (1 - ALPHA - BETA);
     var P = [], V = [], last = 100, s2, eps, lo, hi;
     function step() {
         s2 = OMEGA + ALPHA * eps * eps + BETA * s2;
         var sig = Math.sqrt(s2); eps = sig * gauss();
-        var r = 0.0006 + eps; last *= Math.exp(r); P.push(last);
+        var r = MU + eps; last *= Math.exp(r); P.push(last);
         V.push((0.5 * sig + Math.abs(r)) * (0.6 + 0.8 * rnd()));   // volume rises with volatility
     }
     function build() {
-        P = []; V = []; last = 100; seed = 7; s2 = VOL * VOL; eps = 0;
+        P = []; V = []; last = 100; seed = SEED; s2 = VOL * VOL; eps = 0;
         for (var i = 0; i < N + 1; i++) step();
-        var a = Math.floor(N * 0.35), b = Math.floor(N * 0.56);
-        for (var j = a; j < N + 1; j++) P[j] *= 1 + 0.006 * (Math.min(j, b) - a) * (170 / N);
-        last = P[P.length - 1];
         lo = Math.min.apply(null, P); hi = Math.max.apply(null, P);
     }
     function size() {
@@ -59,13 +56,14 @@
 
     // lastTick starts at the end of the intro, so the first slide begins at off = 0
     // instead of shifting the whole curve by one step in a single frame.
-    var t0 = performance.now(), lastTick = t0 + INTRO, visible = true, running = false, vmS = 0, flashT = -1e9, ticks = 0;
+    var t0 = performance.now(), lastTick = t0 + INTRO, visible = true, running = false, vmS = 0, flashT = -1e9, ticks = 0, lastFrame = 0, tagY = null;
     if ('IntersectionObserver' in window) {
         new IntersectionObserver(function (e) { visible = e[0].isIntersecting; if (visible) start(); }).observe(lead);
     }
     function start() { if (!running) { running = true; requestAnimationFrame(draw); } }
 
     var heads = lead.querySelectorAll('#lead-content h1, #lead-content h2');
+    var downBtn = lead.querySelector('#lead-down span');
     function overlapsText(x1, y1, x2, y2) {
         var L = lead.getBoundingClientRect();
         for (var k = 0; k < heads.length; k++) {
@@ -75,10 +73,38 @@
         return false;
     }
 
+    // Minimal math typesetting on the canvas: x_t or x_{t-1} for subscripts, x^2 for superscripts
+    // (stacked when both follow). Returns the x where the text ends.
+    var F_BASE = '400 11px "IBM Plex Mono", monospace', F_SMALL = '400 8px "IBM Plex Mono", monospace';
+    function math(str, x, y, draw) {
+        var i = 0;
+        while (i < str.length) {
+            if (str[i] === '_' || str[i] === '^') {
+                var sub = null, sup = null;
+                while (i < str.length && (str[i] === '_' || str[i] === '^')) {
+                    var kind = str[i++], t;
+                    if (str[i] === '{') { var j = str.indexOf('}', i); t = str.slice(i + 1, j); i = j + 1; } else t = str[i++];
+                    if (kind === '_') sub = t; else sup = t;
+                }
+                ctx.font = F_SMALL; var w = 0;
+                if (sub !== null) { if (draw) ctx.fillText(sub, x, y + 4); w = Math.max(w, ctx.measureText(sub).width); }
+                if (sup !== null) { if (draw) ctx.fillText(sup, x, y - 4); w = Math.max(w, ctx.measureText(sup).width); }
+                x += w + 1; continue;
+            }
+            var k = i; while (k < str.length && str[k] !== '_' && str[k] !== '^') k++;
+            var run = str.slice(i, k); ctx.font = F_BASE; if (draw) ctx.fillText(run, x, y);
+            x += ctx.measureText(run).width; i = k;
+        }
+        return x;
+    }
+
     function path(xs, ys, cut) { ctx.beginPath(); for (var i = 0; i < cut; i++) i ? ctx.lineTo(xs[i], ys[i]) : ctx.moveTo(xs[i], ys[i]); }
 
     function draw(now) {
         if (!visible) { running = false; return; }
+        // Once live the curve moves slowly: 30 fps looks the same as 60 and halves the work.
+        if (!reduce && now - t0 > INTRO + 300 && now - lastFrame < 1000 / 30 - 4) { requestAnimationFrame(draw); return; }
+        lastFrame = now;
         var live = !reduce && now - t0 > INTRO;
         if (live) {
             if (now - lastTick > 3 * TICK) lastTick = now;           // back from a hidden tab: no catch-up burst
@@ -128,11 +154,16 @@
 
         var vm = Math.max.apply(null, V);
         vmS = vmS ? vmS + (vm - vmS) * 0.05 : vm;                    // smoothed, like lo/hi, so bars don't rescale abruptly
+        var bcx = -1e9, brad = 0;                                      // bars fade out around the scroll-down button
+        if (downBtn) { var L0 = lead.getBoundingClientRect(), br = downBtn.getBoundingClientRect(); bcx = (br.left + br.right) / 2 - L0.left; brad = br.width / 2; }
         for (i = 0; i <= cut && i <= N; i++) {
+            var fade = Math.max(0, Math.min(1, (Math.abs(xs[i] - bcx) - brad - 4) / 40));
             var h = Math.min(V[i] / vmS, 1.2) * H * 0.1 * ease * (i === cut ? fr : 1);  // next bar grows in
+            ctx.globalAlpha = 0.08 + 0.92 * fade;
             ctx.fillStyle = (P[i] >= (i ? P[i - 1] : P[i])) ? 'rgba(150,162,185,0.5)' : 'rgba(95,106,128,0.5)';
             ctx.fillRect(xs[i] - dx * 0.3, H - h, dx * 0.6, h);
         }
+        ctx.globalAlpha = 1;
 
         function ma(i) { var s = 0; for (var q = i - 29; q <= i; q++) s += P[q]; return yOf(s / 30); }
         if (a >= 29) {
@@ -149,12 +180,26 @@
 
         var lx = tx, ly = ty;
 
-        // Discreet mention, top-left of the chart area.
-        ctx.font = '400 11px "IBM Plex Mono", monospace'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-        var mTxt = 'SIMULATED PRICE \u00b7 GARCH(1,1)', mY = H * 0.5 + 18, mW = ctx.measureText(mTxt).width;
-        if (!overlapsText(16, mY - 10, 16 + mW, mY + 10)) {          // hidden where it would touch the title (e.g. on phones)
-            ctx.fillStyle = 'rgba(190,200,220,' + (0.4 * ease) + ')';
-            ctx.fillText(mTxt, 16, mY);
+        // Model block, top-left of the chart area: the equations that generate the curve,
+        // with the current conditional volatility updated live.
+        var mL = [
+            'SIMULATED PRICE \u00b7 GARCH(1,1)',
+            'r_t = ln(P_t / P_{t\u22121}) = \u03bc + \u03b5_t',
+            '\u03b5_t = \u03c3_t z_t,   z_t ~ N(0,1)',
+            '\u03c3_t^2 = \u03c9 + \u03b1 \u03b5_{t\u22121}^2 + \u03b2 \u03c3_{t\u22121}^2',
+            '\u03b1 = ' + ALPHA.toFixed(2) + '   \u03b2 = ' + BETA.toFixed(2),
+            '\u03bc = ' + (MU * 100).toFixed(2) + ' %   \u03c3_\u221e = ' + (VOL * 100).toFixed(2) + ' %',
+            '\u03c3_t = ' + (Math.sqrt(s2) * 100).toFixed(2) + ' %'
+        ];
+        ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+        var mY = H * 0.5 + 18, mH = 16, mW = 0;
+        for (i = 0; i < mL.length; i++) mW = Math.max(mW, math(mL[i], 0, 0, false));
+        if (!overlapsText(16, mY - 10, 16 + mW, mY + mH * (mL.length - 1) + 10)) {  // hidden where it would touch the title (e.g. on phones)
+            for (i = 0; i < mL.length; i++) {
+                var isSig = i === mL.length - 1;                        // live conditional volatility, in gold
+                ctx.fillStyle = isSig ? 'rgba(240,184,90,' + (0.7 * ease) + ')' : 'rgba(190,200,220,' + (0.42 * ease) + ')';
+                math(mL[i], 16, mY + i * mH, true);
+            }
         }
 
         // Price tag above the live dot: last price and tick-to-tick change, flashing on each tick.
@@ -166,7 +211,11 @@
             var t1 = pr.toFixed(2), t2 = (up ? '\u25b2 ' : '\u25bc ') + Math.abs(ch * 100).toFixed(2) + ' %';
             ctx.font = '400 13px "IBM Plex Mono", monospace'; var w1 = ctx.measureText(t1).width;
             ctx.font = '400 11px "IBM Plex Mono", monospace'; var w2 = ctx.measureText(t2).width;
-            var bw = w1 + w2 + 30, bh = 24, bx = W - 14 - bw, by = Math.max(H * 0.5 + 34, ly - 18 - bh);
+            var bw = w1 + w2 + 30, bh = 24, bx = W - 14 - bw, top = ly;
+            for (i = 0; i <= cut && i <= N; i++) if (xs[i] > bx - 8) top = Math.min(top, ys[i]);   // clear of the recent highs
+            var target = Math.max(H * 0.5 + 34, top - 14 - bh);
+            tagY = tagY === null ? target : tagY + (target - tagY) * 0.12;
+            var by = tagY;
             ctx.globalAlpha = tagA;
             ctx.fillStyle = 'rgba(16,19,27,0.78)'; ctx.beginPath();
             if (ctx.roundRect) ctx.roundRect(bx, by, bw, bh, 4); else ctx.rect(bx, by, bw, bh);
