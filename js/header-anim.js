@@ -91,9 +91,6 @@
 
         var g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#10131b'); g.addColorStop(1, '#2e3546');
         ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-        var R = Math.max(W, H) * 0.5, rg = ctx.createRadialGradient(W / 2, H * 0.85, 0, W / 2, H * 0.85, R);
-        rg.addColorStop(0, 'rgba(80,92,120,0.35)'); rg.addColorStop(1, 'rgba(80,92,120,0)');
-        ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
 
         var dx = W / (N - 1), span = (hi - lo) || 1;
 
