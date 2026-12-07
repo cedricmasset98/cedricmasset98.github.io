@@ -306,14 +306,31 @@ footer {
 	top: calc(50% + 6px);
 	color: rgba(190, 200, 220, 0.6);
 	font-size: 12px;
-	line-height: 1.5;
+	/* Every line sits on the same 21px pitch: fixed-height grid rows, each one line tall */
+	display: grid;
+	grid-template-columns: max-content 1fr;
+	grid-auto-rows: 21px;
+	line-height: 21px;
+	white-space: nowrap;
 	pointer-events: none;
 	opacity: 0
 }
 
+#lead-model .lm-row {
+	grid-column: 1 / -1
+}
+
+#lead-model .lm-lhs {
+	grid-column: 1;
+	text-align: right
+}
+
+#lead-model .lm-rhs {
+	grid-column: 2
+}
+
 #lead-model .lm-label {
-	opacity: 0.85;
-	margin-bottom: 2px
+	opacity: 0.85
 }
 
 #lead-model .katex {

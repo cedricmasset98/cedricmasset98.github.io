@@ -79,11 +79,16 @@
     if (window.katex) {
         model = document.createElement('div'); model.id = 'lead-model'; model.setAttribute('aria-hidden', 'true');
         var tex = function (src, el) { try { katex.render(src, el, { throwOnError: false, displayMode: false }); } catch (e) {} };
-        var row = function (src, cls) { var d = document.createElement('div'); if (cls) d.className = cls; tex(src, d); model.appendChild(d); return d; };
-        row('\\text{Simulated price} \\,\\cdot\\, \\mathrm{GARCH}(1,1)', 'lm-label');
-        row('\\begin{aligned} r_t &= \\ln(P_t/P_{t-1}) = \\mu + \\varepsilon_t \\\\ \\varepsilon_t &= \\sigma_t\\, z_t, \\quad z_t \\sim \\mathcal{N}(0,1) \\\\ \\sigma_t^2 &= \\omega + \\alpha\\, \\varepsilon_{t-1}^2 + \\beta\\, \\sigma_{t-1}^2 \\end{aligned}');
+        var row = function (src, cls) { var d = document.createElement('div'); d.className = cls || 'lm-row'; tex(src, d); model.appendChild(d); return d; };
+        row('\\text{Simulated price} \\,\\cdot\\, \\mathrm{GARCH}(1,1)', 'lm-row lm-label');
+        // One grid row per equation (same pitch as every other line, see css/styles.css):
+        // left-hand sides are right-aligned in their own column so the "=" signs line up.
+        [['r_t', '\\ln(P_t/P_{t-1}) = \\mu + \\varepsilon_t'],
+         ['\\varepsilon_t', '\\sigma_t\\, z_t, \\quad z_t \\sim \\mathcal{N}(0,1)'],
+         ['\\sigma_t^2', '\\omega + \\alpha\\, \\varepsilon_{t-1}^2 + \\beta\\, \\sigma_{t-1}^2']
+        ].forEach(function (e) { row(e[0], 'lm-lhs'); row('{} = ' + e[1], 'lm-rhs'); });
         row('\\alpha = ' + ALPHA.toFixed(2) + ',\\;\\; \\beta = ' + BETA.toFixed(2) + ',\\;\\; \\mu = ' + (MU * 100).toFixed(2) + '\\,\\%,\\;\\; \\sigma_\\infty = ' + (VOL * 100).toFixed(2) + '\\,\\%');
-        sigEl = row('', 'lm-sigma');
+        sigEl = row('', 'lm-row lm-sigma');
         lead.appendChild(model);
     }
     function updateModel(alpha) {
