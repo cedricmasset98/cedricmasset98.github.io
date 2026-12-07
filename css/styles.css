@@ -1075,6 +1075,10 @@ footer {
 	letter-spacing: 0.03em
 }
 
+#about .cipher-kg {
+	color: var(--gold)
+}
+
 #about .cipher-key {
 	padding-top: 14px;
 	border-top: 1px solid #e2e2e8
