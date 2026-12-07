@@ -298,6 +298,35 @@ footer {
 	z-index: 0
 }
 
+/* GARCH model equations shown beside the header animation (rendered with KaTeX by js/header-anim.js) */
+#lead-model {
+	position: absolute;
+	z-index: 5;
+	left: 16px;
+	top: calc(50% + 6px);
+	color: rgba(190, 200, 220, 0.6);
+	font-size: 12px;
+	line-height: 1.5;
+	pointer-events: none;
+	opacity: 0
+}
+
+#lead-model .lm-label {
+	font-family: 'IBM Plex Mono', monospace;
+	font-size: 11px;
+	letter-spacing: 0.04em;
+	opacity: 0.75;
+	margin-bottom: 2px
+}
+
+#lead-model .katex {
+	font-size: 1.15em
+}
+
+#lead-model .lm-sigma {
+	color: rgba(240, 184, 90, 0.85)
+}
+
 #lead-content {
 	position: absolute;
 	z-index: 10;

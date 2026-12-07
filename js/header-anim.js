@@ -73,29 +73,27 @@
         return false;
     }
 
-    // Minimal math typesetting on the canvas: x_t or x_{t-1} for subscripts, x^2 for superscripts
-    // (stacked when both follow). Returns the x where the text ends.
-    var F_BASE = '400 11px "IBM Plex Mono", monospace', F_SMALL = '400 8px "IBM Plex Mono", monospace';
-    function math(str, x, y, draw) {
-        var i = 0;
-        while (i < str.length) {
-            if (str[i] === '_' || str[i] === '^') {
-                var sub = null, sup = null;
-                while (i < str.length && (str[i] === '_' || str[i] === '^')) {
-                    var kind = str[i++], t;
-                    if (str[i] === '{') { var j = str.indexOf('}', i); t = str.slice(i + 1, j); i = j + 1; } else t = str[i++];
-                    if (kind === '_') sub = t; else sup = t;
-                }
-                ctx.font = F_SMALL; var w = 0;
-                if (sub !== null) { if (draw) ctx.fillText(sub, x, y + 4); w = Math.max(w, ctx.measureText(sub).width); }
-                if (sup !== null) { if (draw) ctx.fillText(sup, x, y - 4); w = Math.max(w, ctx.measureText(sup).width); }
-                x += w + 1; continue;
-            }
-            var k = i; while (k < str.length && str[k] !== '_' && str[k] !== '^') k++;
-            var run = str.slice(i, k); ctx.font = F_BASE; if (draw) ctx.fillText(run, x, y);
-            x += ctx.measureText(run).width; i = k;
-        }
-        return x;
+    // Model equations, typeset with KaTeX in a layer beside the chart (skipped if KaTeX
+    // failed to load). The conditional volatility line is re-rendered at each tick.
+    var model = null, sigEl = null, sigTxt = '';
+    if (window.katex) {
+        model = document.createElement('div'); model.id = 'lead-model'; model.setAttribute('aria-hidden', 'true');
+        var tex = function (src, el) { try { katex.render(src, el, { throwOnError: false, displayMode: false }); } catch (e) {} };
+        var row = function (src, cls) { var d = document.createElement('div'); if (cls) d.className = cls; tex(src, d); model.appendChild(d); return d; };
+        var lab = document.createElement('div'); lab.className = 'lm-label'; lab.textContent = 'SIMULATED PRICE \u00b7 GARCH(1,1)'; model.appendChild(lab);
+        row('\\begin{aligned} r_t &= \\ln(P_t/P_{t-1}) = \\mu + \\varepsilon_t \\\\ \\varepsilon_t &= \\sigma_t\\, z_t, \\quad z_t \\sim \\mathcal{N}(0,1) \\\\ \\sigma_t^2 &= \\omega + \\alpha\\, \\varepsilon_{t-1}^2 + \\beta\\, \\sigma_{t-1}^2 \\end{aligned}');
+        row('\\alpha = ' + ALPHA.toFixed(2) + ',\\;\\; \\beta = ' + BETA.toFixed(2) + ',\\;\\; \\mu = ' + (MU * 100).toFixed(2) + '\\,\\%,\\;\\; \\sigma_\\infty = ' + (VOL * 100).toFixed(2) + '\\,\\%');
+        sigEl = row('', 'lm-sigma');
+        lead.appendChild(model);
+    }
+    function updateModel(alpha) {
+        if (!model) return;
+        var t = '\\sigma_t = ' + (Math.sqrt(s2) * 100).toFixed(2) + '\\,\\%';
+        if (t !== sigTxt) { sigTxt = t; try { katex.render(t, sigEl, { throwOnError: false }); } catch (e) {} }
+        var r = model.getBoundingClientRect(), L = lead.getBoundingClientRect();
+        var on = !overlapsText(r.left - L.left, r.top - L.top, r.right - L.left, r.bottom - L.top);  // hidden where it would touch the title
+        var op = on ? alpha.toFixed(2) : '0';
+        if (op !== model.style.opacity) model.style.opacity = op;
     }
 
     function path(xs, ys, cut) { ctx.beginPath(); for (var i = 0; i < cut; i++) i ? ctx.lineTo(xs[i], ys[i]) : ctx.moveTo(xs[i], ys[i]); }
@@ -180,27 +178,7 @@
 
         var lx = tx, ly = ty;
 
-        // Model block, top-left of the chart area: the equations that generate the curve,
-        // with the current conditional volatility updated live.
-        var mL = [
-            'SIMULATED PRICE \u00b7 GARCH(1,1)',
-            'r_t = ln(P_t / P_{t\u22121}) = \u03bc + \u03b5_t',
-            '\u03b5_t = \u03c3_t z_t,   z_t ~ N(0,1)',
-            '\u03c3_t^2 = \u03c9 + \u03b1 \u03b5_{t\u22121}^2 + \u03b2 \u03c3_{t\u22121}^2',
-            '\u03b1 = ' + ALPHA.toFixed(2) + '   \u03b2 = ' + BETA.toFixed(2),
-            '\u03bc = ' + (MU * 100).toFixed(2) + ' %   \u03c3_\u221e = ' + (VOL * 100).toFixed(2) + ' %',
-            '\u03c3_t = ' + (Math.sqrt(s2) * 100).toFixed(2) + ' %'
-        ];
-        ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-        var mY = H * 0.5 + 18, mH = 16, mW = 0;
-        for (i = 0; i < mL.length; i++) mW = Math.max(mW, math(mL[i], 0, 0, false));
-        if (!overlapsText(16, mY - 10, 16 + mW, mY + mH * (mL.length - 1) + 10)) {  // hidden where it would touch the title (e.g. on phones)
-            for (i = 0; i < mL.length; i++) {
-                var isSig = i === mL.length - 1;                        // live conditional volatility, in gold
-                ctx.fillStyle = isSig ? 'rgba(240,184,90,' + (0.7 * ease) + ')' : 'rgba(190,200,220,' + (0.42 * ease) + ')';
-                math(mL[i], 16, mY + i * mH, true);
-            }
-        }
+        updateModel(ease);
 
         // Price tag above the live dot: last price and tick-to-tick change, flashing on each tick.
         var tagA = reduce ? 1 : Math.max(0, Math.min(1, (now - t0 - INTRO) / 500));
