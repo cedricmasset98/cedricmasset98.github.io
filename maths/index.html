@@ -5,7 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Développements mathématiques — Cédric Masset</title>
-    <meta name="description" content="Développements de finance pas à pas : portefeuille optimal d'actifs risqués selon la prudence λ, et mouvement brownien géométrique résolu avec le lemme d'Itô.">
+    <meta name="description" content="Développements de finance pas à pas : portefeuille optimal d'actifs risqués selon la prudence λ, mouvement brownien géométrique résolu avec le lemme d'Itô, et formule de Black et Scholes.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
@@ -305,6 +305,19 @@
         .sim-table { margin: 14px 0 4px; }
         .sim-table caption { caption-side: top; text-align: left; font-weight: 600; color: var(--slate); padding: 0 0 6px; }
         .sim-table td:first-child { color: var(--muted); }
+        .bs-controls { grid-template-columns: 1fr 1fr 1fr; }
+        .bs-controls label { font-size: 15px; }
+        .bs-type { display: flex; align-items: center; gap: 16px; padding-top: 6px; }
+        .bs-type-label { font-weight: 600; color: var(--slate); }
+        .bs-type .chk { font-weight: 400; cursor: pointer; }
+        .bs-type .chk input { accent-color: var(--gold); margin-right: 5px; }
+        .bs-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--rule); border: 1px solid var(--rule); margin: 14px 0 6px; }
+        .bs-stats div { background: #fff; padding: 8px 12px; display: flex; flex-direction: column; gap: 2px; }
+        .bs-stats span { font-size: 13px; color: var(--muted); }
+        .bs-stats b { font-size: 17px; color: var(--slate); font-variant-numeric: tabular-nums; }
+        @media (max-width: 600px) { .bs-stats { grid-template-columns: 1fr 1fr; } }
+        @media (max-width: 760px) { .bs-controls { grid-template-columns: 1fr 1fr; } }
+        @media (max-width: 600px) { .bs-controls { grid-template-columns: 1fr; } }
         @media (max-width: 600px) {
             .cards { grid-template-columns: 1fr; }
             .sim-controls { grid-template-columns: 1fr; }
@@ -344,6 +357,16 @@
                     <h2>Le mouvement brownien géométrique</h2>
                     <p>Résoudre dS = μS dt + σS dW avec le lemme d'Itô, comprendre d'où vient le −σ²/2, puis simuler des
                         trajectoires en faisant varier μ et σ.</p>
+                    <span class="more">Lire le développement →</span>
+                </div>
+            </a>
+            <a class="card" href="#black-scholes">
+                <svg viewBox="0 0 320 160" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><rect width="320" height="160" fill="#10131b"/><g stroke="#3a4256" stroke-width="1"><line x1="24" y1="48" x2="304" y2="48"/><line x1="24" y1="78" x2="304" y2="78"/><line x1="24" y1="108" x2="304" y2="108"/></g><line x1="24" y1="138" x2="304" y2="138" stroke="#7d8698" stroke-width="1.2"/><line x1="164.0" y1="18" x2="164.0" y2="138" stroke="#4a5368" stroke-dasharray="4 4"/><polyline points="24.0,138.0 164.0,138.0 304.0,21.9" fill="none" stroke="#9aa3b5" stroke-width="2" stroke-dasharray="6 5"/><polyline points="24.0,138.0 27.5,138.0 31.0,138.0 34.5,138.0 38.0,138.0 41.5,138.0 45.0,138.0 48.5,138.0 52.0,138.0 55.5,138.0 59.0,138.0 62.5,138.0 66.0,138.0 69.5,138.0 73.0,138.0 76.5,138.0 80.0,138.0 83.5,138.0 87.0,138.0 90.5,138.0 94.0,138.0 97.5,138.0 101.0,138.0 104.5,138.0 108.0,138.0 111.5,138.0 115.0,138.0 118.5,137.9 122.0,137.9 125.5,137.8 129.0,137.6 132.5,137.4 136.0,137.2 139.5,136.8 143.0,136.3 146.5,135.6 150.0,134.9 153.5,133.9 157.0,132.7 160.5,131.4 164.0,129.9 167.5,128.2 171.0,126.4 174.5,124.3 178.0,122.1 181.5,119.8 185.0,117.4 188.5,114.9 192.0,112.3 195.5,109.6 199.0,106.9 202.5,104.2 206.0,101.4 209.5,98.5 213.0,95.7 216.5,92.8 220.0,89.9 223.5,87.1 227.0,84.2 230.5,81.3 234.0,78.4 237.5,75.5 241.0,72.6 244.5,69.7 248.0,66.8 251.5,63.9 255.0,61.0 258.5,58.1 262.0,55.2 265.5,52.3 269.0,49.4 272.5,46.5 276.0,43.6 279.5,40.7 283.0,37.7 286.5,34.8 290.0,31.9 293.5,29.0 297.0,26.1 300.5,23.2 304.0,20.3" fill="none" stroke="#F0B85A" stroke-opacity="0.45" stroke-width="2"/><polyline points="24.0,138.0 27.5,138.0 31.0,138.0 34.5,137.9 38.0,137.9 41.5,137.9 45.0,137.9 48.5,137.8 52.0,137.7 55.5,137.7 59.0,137.6 62.5,137.4 66.0,137.3 69.5,137.1 73.0,136.9 76.5,136.7 80.0,136.4 83.5,136.1 87.0,135.7 90.5,135.3 94.0,134.9 97.5,134.4 101.0,133.8 104.5,133.2 108.0,132.5 111.5,131.8 115.0,131.0 118.5,130.1 122.0,129.2 125.5,128.2 129.0,127.2 132.5,126.1 136.0,124.9 139.5,123.6 143.0,122.3 146.5,121.0 150.0,119.5 153.5,118.0 157.0,116.5 160.5,114.9 164.0,113.2 167.5,111.5 171.0,109.7 174.5,107.8 178.0,105.9 181.5,104.0 185.0,102.0 188.5,100.0 192.0,97.9 195.5,95.8 199.0,93.6 202.5,91.4 206.0,89.2 209.5,86.9 213.0,84.6 216.5,82.2 220.0,79.8 223.5,77.4 227.0,75.0 230.5,72.5 234.0,70.0 237.5,67.5 241.0,65.0 244.5,62.4 248.0,59.8 251.5,57.2 255.0,54.6 258.5,52.0 262.0,49.3 265.5,46.7 269.0,44.0 272.5,41.3 276.0,38.6 279.5,35.8 283.0,33.1 286.5,30.4 290.0,27.6 293.5,24.8 297.0,22.1 300.5,19.3 304.0,16.5" fill="none" stroke="#F0B85A" stroke-width="3" stroke-linecap="round"/></svg>
+                <div class="card-body">
+                    <span class="tag">Démonstration complète</span>
+                    <h2>La formule de Black et Scholes</h2>
+                    <p>Du portefeuille de couverture à l'équation de Black et Scholes, puis au prix comme espérance
+                        risque-neutre, calculée jusqu'à C = S N(d<sub>1</sub>) − K e<sup>−rτ</sup> N(d<sub>2</sub>). Avec un calculateur interactif.</p>
                     <span class="more">Lire le développement →</span>
                 </div>
             </a>
@@ -935,6 +958,334 @@
     </main>
     </section>
 
+    <section class="view" id="black-scholes" data-title="La formule de Black et Scholes — Cédric Masset">
+
+    <div class="top">
+        <div class="top-inner">
+            <a class="home" href="/">Cédric Masset</a><span class="crumb-sep">/</span><a class="home" href="#">Développements</a>
+            <h1>La formule de Black et Scholes</h1>
+            <p>Démonstration pas à pas du prix d'une option d'achat européenne : portefeuille de couverture, équation aux
+                dérivées partielles, probabilité risque-neutre, puis calcul explicite de l'espérance.</p>
+        </div>
+    </div>
+
+    <main>
+
+        <nav class="toc">
+            <strong>Plan</strong>
+            <ol>
+                <li><a href="#bs-probleme">Le problème</a></li>
+                <li><a href="#bs-ito">La dynamique du prix de l'option</a></li>
+                <li><a href="#bs-couverture">Un portefeuille sans risque</a></li>
+                <li><a href="#bs-edp">L'équation de Black et Scholes</a></li>
+                <li><a href="#bs-risque-neutre">Le prix comme espérance risque-neutre</a></li>
+                <li><a href="#bs-calcul">Calculer l'espérance</a></li>
+                <li><a href="#bs-formule">La formule</a></li>
+                <li><a href="#bs-interpretation">Lire la formule</a></li>
+                <li><a href="#bs-calculateur">Calculateur interactif</a></li>
+                <li><a href="#bs-retenir">À retenir</a></li>
+            </ol>
+        </nav>
+
+        <!-- 1 -->
+        <h2 id="bs-probleme"><span class="num">1</span>Le problème</h2>
+
+        <p class="lead">Une option d'achat européenne (un <em>call</em>) donne le droit, mais pas l'obligation, d'acheter
+            une action au prix \(K\) à la date \(T\). À l'échéance, elle vaut donc</p>
+        \[
+        C_T = (S_T - K)^+ = \max(S_T - K,\, 0).
+        \]
+        <p>On cherche sa valeur \(C(t, S_t)\) à toute date \(t < T\). Les hypothèses du modèle sont les suivantes :</p>
+        <ul class="steps">
+            <li>l'action suit un mouvement brownien géométrique, \(\mathrm{d}S_t = \mu S_t\,\mathrm{d}t + \sigma
+                S_t\,\mathrm{d}W_t\) (voir le <a href="#mouvement-brownien-geometrique">développement précédent</a>) ;</li>
+            <li>le taux sans risque \(r\) est constant, et l'action ne verse pas de dividende ;</li>
+            <li>on peut échanger en continu, sans frais, et vendre à découvert ;</li>
+            <li>il n'existe pas d'opportunité d'arbitrage : un portefeuille sans risque rapporte exactement \(r\).</li>
+        </ul>
+        <p>Dans toute la suite, on note \(\tau = T - t\) la durée restante et, pour alléger,
+            \(C_t = \frac{\partial C}{\partial t}\), \(C_S = \frac{\partial C}{\partial S}\) et
+            \(C_{SS} = \frac{\partial^2 C}{\partial S^2}\).</p>
+
+        <!-- 2 -->
+        <h2 id="bs-ito"><span class="num">2</span>La dynamique du prix de l'option</h2>
+
+        <p>Le prix de l'option est une fonction \(C(t, S)\) du temps et du cours de l'action. Le lemme d'Itô, avec
+            \((\mathrm{d}S_t)^2 = \sigma^2 S_t^2\,\mathrm{d}t\), donne :</p>
+        \[
+        \begin{aligned}
+        \mathrm{d}C &= C_t\,\mathrm{d}t + C_S\,\mathrm{d}S_t + \frac{1}{2}\,C_{SS}\,(\mathrm{d}S_t)^2 \\[4pt]
+        &= \Big(C_t + \mu S_t\,C_S + \frac{1}{2}\,\sigma^2 S_t^2\,C_{SS}\Big)\,\mathrm{d}t + \sigma S_t\,C_S\,\mathrm{d}W_t.
+        \end{aligned}
+        \]
+        <p>L'option est risquée : son prix contient le même choc \(\mathrm{d}W_t\) que l'action, multiplié par
+            \(C_S\).</p>
+
+        <!-- 3 -->
+        <h2 id="bs-couverture"><span class="num">3</span>Un portefeuille sans risque</h2>
+
+        <p>Puisque l'option et l'action subissent le même choc, on peut le faire disparaître. Achetons une option et
+            vendons \(\Delta\) actions :</p>
+        \[
+        \Pi_t = C(t, S_t) - \Delta\,S_t.
+        \]
+        <p>Sur un instant \(\mathrm{d}t\), en gardant \(\Delta\) fixe (portefeuille autofinancé) :</p>
+        \[
+        \begin{aligned}
+        \mathrm{d}\Pi &= \mathrm{d}C - \Delta\,\mathrm{d}S_t \\[4pt]
+        &= \Big(C_t + \mu S_t\,C_S + \frac{1}{2}\,\sigma^2 S_t^2\,C_{SS} - \Delta\,\mu S_t\Big)\,\mathrm{d}t
+        + \sigma S_t\,\big(C_S - \Delta\big)\,\mathrm{d}W_t.
+        \end{aligned}
+        \]
+        <p>En choisissant \(\Delta = C_S\), le terme en \(\mathrm{d}W_t\) s'annule, et les termes en \(\mu\) aussi :</p>
+        <div class="result">
+            <span class="label">Couverture en delta</span>
+            \[
+            \Delta = C_S \quad\Longrightarrow\quad \mathrm{d}\Pi = \Big(C_t + \frac{1}{2}\,\sigma^2 S_t^2\,C_{SS}\Big)\,\mathrm{d}t.
+            \]
+        </div>
+        <p>Le portefeuille n'a plus aucun risque sur l'instant suivant. Par absence d'arbitrage, il doit rapporter le
+            taux sans risque :</p>
+        \[
+        \mathrm{d}\Pi = r\,\Pi\,\mathrm{d}t = r\,\big(C - S_t\,C_S\big)\,\mathrm{d}t.
+        \]
+        <div class="note">
+            <span class="label">Pourquoi pas plus, ni moins ?</span>
+            <p>Si ce portefeuille rapportait plus que \(r\), on l'achèterait en empruntant au taux \(r\) : un gain certain
+                sans mise de fonds. S'il rapportait moins, on ferait l'inverse. Dans les deux cas, ce serait un
+                arbitrage.</p>
+        </div>
+
+        <!-- 4 -->
+        <h2 id="bs-edp"><span class="num">4</span>L'équation de Black et Scholes</h2>
+
+        <p>En égalant les deux expressions de \(\mathrm{d}\Pi\) et en divisant par \(\mathrm{d}t\) :</p>
+        \[
+        C_t + \frac{1}{2}\,\sigma^2 S^2\,C_{SS} = r\,C - r\,S\,C_S.
+        \]
+        <div class="result">
+            <span class="label">Équation aux dérivées partielles de Black et Scholes</span>
+            \[
+            C_t + r\,S\,C_S + \frac{1}{2}\,\sigma^2 S^2\,C_{SS} - r\,C = 0,
+            \qquad C(T, S) = (S - K)^+.
+            \]
+        </div>
+        <p>Un résultat remarquable : <strong>\(\mu\) a disparu</strong>. Le prix de l'option ne dépend pas du rendement
+            espéré de l'action, sur lequel les investisseurs peuvent ne pas être d'accord. Il ne dépend que de \(S\), \(K\),
+            \(\tau\), \(r\) et \(\sigma\).</p>
+
+        <!-- 5 -->
+        <h2 id="bs-risque-neutre"><span class="num">5</span>Le prix comme espérance risque-neutre</h2>
+
+        <p>Plutôt que de résoudre l'équation directement, on va montrer que sa solution s'écrit comme une espérance.
+            Considérons un monde fictif où l'action rapporterait en moyenne le taux sans risque :</p>
+        \[
+        \mathrm{d}S_t = r\,S_t\,\mathrm{d}t + \sigma S_t\,\mathrm{d}W_t^{\mathbb{Q}},
+        \]
+        <p>où \(W^{\mathbb{Q}}\) est un mouvement brownien sous une probabilité \(\mathbb{Q}\), dite
+            <strong>risque-neutre</strong>. Le théorème de Girsanov garantit qu'une telle probabilité existe :
+            \(W_t^{\mathbb{Q}} = W_t + \frac{\mu - r}{\sigma}\,t\) en est un.</p>
+        <p>Sous \(\mathbb{Q}\), appliquons le lemme d'Itô au prix actualisé \(e^{-rt}\,C(t, S_t)\) :</p>
+        \[
+        \mathrm{d}\big(e^{-rt}\,C\big) = e^{-rt}\,\underbrace{\Big(C_t + r\,S_t\,C_S + \frac{1}{2}\,\sigma^2 S_t^2\,C_{SS}
+        - r\,C\Big)}_{=\,0 \text{ par l'équation de Black et Scholes}}\,\mathrm{d}t + e^{-rt}\,\sigma S_t\,C_S\,\mathrm{d}W_t^{\mathbb{Q}}.
+        \]
+        <p>Il ne reste qu'un terme en \(\mathrm{d}W^{\mathbb{Q}}\) : le prix actualisé est une martingale sous
+            \(\mathbb{Q}\). Son espérance future, sachant l'information en \(t\), est donc sa valeur présente. Entre \(t\)
+            et \(T\) :</p>
+        \[
+        e^{-rt}\,C(t, S_t) = \E^{\mathbb{Q}}\big[\,e^{-rT}\,C(T, S_T) \,\big|\, \mathcal{F}_t\big].
+        \]
+        <div class="result">
+            <span class="label">Formule d'évaluation risque-neutre</span>
+            \[
+            C(t, S) = e^{-r\tau}\;\E^{\mathbb{Q}}\big[(S_T - K)^+ \,\big|\, S_t = S\big].
+            \]
+        </div>
+        <p>C'est la formule de Feynman-Kac : le prix de l'option est l'espérance de son paiement final, actualisée au taux
+            sans risque, calculée dans le monde où l'action rapporte \(r\).</p>
+
+        <!-- 6 -->
+        <h2 id="bs-calcul"><span class="num">6</span>Calculer l'espérance</h2>
+
+        <p>Sous \(\mathbb{Q}\), l'action est un mouvement brownien géométrique de dérive \(r\). Sa solution exacte,
+            obtenue dans le développement précédent, donne entre \(t\) et \(T\) :</p>
+        \[
+        S_T = S\,\exp\!\Big(\Big(r - \frac{\sigma^2}{2}\Big)\,\tau + \sigma\sqrt{\tau}\,Z\Big),
+        \qquad Z \sim \mathcal{N}(0, 1).
+        \]
+
+        <h3>Quand l'option est-elle exercée ?</h3>
+        <p>L'option paie quelque chose si et seulement si \(S_T > K\) :</p>
+        \[
+        S_T > K
+        \iff \Big(r - \frac{\sigma^2}{2}\Big)\,\tau + \sigma\sqrt{\tau}\,Z > \ln\frac{K}{S}
+        \iff Z > -d_2,
+        \]
+        <p>avec</p>
+        \[
+        d_2 = \frac{\ln(S/K) + \big(r - \frac{\sigma^2}{2}\big)\,\tau}{\sigma\sqrt{\tau}}.
+        \]
+        <p>On sépare alors l'espérance en deux morceaux :</p>
+        \[
+        \E^{\mathbb{Q}}\big[(S_T - K)^+\big] = \underbrace{\E^{\mathbb{Q}}\big[S_T\,\mathbf{1}_{\{Z > -d_2\}}\big]}_{(A)}
+        \;-\; K\,\underbrace{\mathbb{Q}(Z > -d_2)}_{(B)}.
+        \]
+
+        <h3>Le morceau (B)</h3>
+        <p>Par symétrie de la loi normale, \(\mathbb{Q}(Z > -d_2) = \mathbb{Q}(Z < d_2) = N(d_2)\), où \(N\) est la
+            fonction de répartition de la loi normale centrée réduite.</p>
+
+        <h3>Le morceau (A)</h3>
+        <p>Avec \(\varphi(z) = \frac{1}{\sqrt{2\pi}}\,e^{-z^2/2}\) la densité de \(Z\) :</p>
+        \[
+        \begin{aligned}
+        (A) &= \int_{-d_2}^{\infty} S\,e^{(r - \sigma^2/2)\,\tau + \sigma\sqrt{\tau}\,z}\,\frac{1}{\sqrt{2\pi}}\,e^{-z^2/2}\,\mathrm{d}z \\[4pt]
+        &= S\,e^{r\tau} \int_{-d_2}^{\infty} \frac{1}{\sqrt{2\pi}}\,e^{-\frac{1}{2}\left(z^2 - 2\sigma\sqrt{\tau}\,z + \sigma^2\tau\right)}\,\mathrm{d}z.
+        \end{aligned}
+        \]
+        <p>L'exposant est un carré parfait : \(z^2 - 2\sigma\sqrt{\tau}\,z + \sigma^2\tau = \big(z -
+            \sigma\sqrt{\tau}\big)^2\). Avec le changement de variable \(u = z - \sigma\sqrt{\tau}\) :</p>
+        \[
+        (A) = S\,e^{r\tau} \int_{-d_2 - \sigma\sqrt{\tau}}^{\infty} \varphi(u)\,\mathrm{d}u
+        = S\,e^{r\tau}\,N\big(d_2 + \sigma\sqrt{\tau}\big) = S\,e^{r\tau}\,N(d_1),
+        \]
+        <p>en posant \(d_1 = d_2 + \sigma\sqrt{\tau}\).</p>
+
+        <h3>On assemble</h3>
+        \[
+        C = e^{-r\tau}\,\big[(A) - K\,(B)\big] = e^{-r\tau}\,\big[S\,e^{r\tau}\,N(d_1) - K\,N(d_2)\big]
+        = S\,N(d_1) - K\,e^{-r\tau}\,N(d_2).
+        \]
+
+        <!-- 7 -->
+        <h2 id="bs-formule"><span class="num">7</span>La formule</h2>
+
+        <div class="result">
+            <span class="label">Formule de Black et Scholes (call européen)</span>
+            \[
+            \begin{gathered}
+            C = S\,N(d_1) - K\,e^{-r\tau}\,N(d_2),
+            \\[8pt]
+            d_1 = \frac{\ln(S/K) + \big(r + \frac{\sigma^2}{2}\big)\,\tau}{\sigma\sqrt{\tau}},
+            \qquad d_2 = d_1 - \sigma\sqrt{\tau}.
+            \end{gathered}
+            \]
+        </div>
+
+        <h3>Et l'option de vente ?</h3>
+        <p>Pour tout \(S_T\), \((S_T - K)^+ - (K - S_T)^+ = S_T - K\). En prenant l'espérance risque-neutre actualisée,
+            sachant que \(e^{-r\tau}\,\E^{\mathbb{Q}}[S_T] = S\), on obtient la <strong>parité call-put</strong> :</p>
+        \[
+        C - P = S - K\,e^{-r\tau}.
+        \]
+        <p>Comme \(1 - N(x) = N(-x)\), on en déduit le prix de l'option de vente (<em>put</em>) :</p>
+        <div class="result">
+            <span class="label">Put européen</span>
+            \[
+            P = K\,e^{-r\tau}\,N(-d_2) - S\,N(-d_1).
+            \]
+        </div>
+
+        <!-- 8 -->
+        <h2 id="bs-interpretation"><span class="num">8</span>Lire la formule</h2>
+
+        <h3>Deux probabilités, deux rôles</h3>
+        <ul class="steps">
+            <li>\(N(d_2) = \mathbb{Q}(S_T > K)\) est la probabilité <strong>risque-neutre</strong> que l'option soit
+                exercée. Le terme \(K\,e^{-r\tau}\,N(d_2)\) est la valeur actuelle de ce qu'on paiera, si on exerce.</li>
+            <li>\(N(d_1)\) est le <strong>delta</strong> de l'option, c'est-à-dire \(C_S\) : le nombre d'actions à détenir
+                pour couvrir une option, comme à l'étape 3.</li>
+        </ul>
+        <div class="note">
+            <span class="label">Pourquoi \(C_S = N(d_1)\) ?</span>
+            <p>En dérivant :</p>
+            \[
+            C_S = N(d_1) + S\,\varphi(d_1)\,\frac{\partial d_1}{\partial S} - K e^{-r\tau}\,\varphi(d_2)\,\frac{\partial d_2}{\partial S}.
+            \]
+            <p>Les deux dérivées de \(d_1\) et \(d_2\) sont égales, et l'identité
+                \(S\,\varphi(d_1) = K e^{-r\tau}\,\varphi(d_2)\) (qui se vérifie en développant \(d_1^2 - d_2^2\)) annule les
+                deux derniers termes.</p>
+        </div>
+
+        <h3>Les cas limites</h3>
+        <ul class="steps">
+            <li>À l'échéance (\(\tau \to 0\)), \(d_1\) et \(d_2\) tendent vers \(+\infty\) si \(S > K\) et vers
+                \(-\infty\) si \(S < K\) : on retrouve \(C = (S - K)^+\).</li>
+            <li>Sans volatilité (\(\sigma \to 0\)), \(C \to \big(S - K e^{-r\tau}\big)^+\) : l'option vaut la différence
+                entre le cours et le prix d'exercice actualisé, si elle est positive.</li>
+            <li>Plus \(\sigma\) est grand, plus le call vaut cher : la perte est limitée à la prime, mais le gain ne l'est
+                pas.</li>
+        </ul>
+
+        <!-- 9 -->
+        <h2 id="bs-calculateur"><span class="num">9</span>Calculateur interactif</h2>
+
+        <p>Faites varier les paramètres : le graphique montre le prix de l'option (call ou put) en fonction du cours de
+            l'action, comparé à son paiement à l'échéance. Le point marque le cours choisi.</p>
+
+        <div class="slider-box sim bs-box">
+            <div class="sim-controls bs-controls">
+                <div>
+                    <label for="bs-s">Cours \(S\) = <span class="lam" id="bs-s-val">100</span></label>
+                    <input type="range" id="bs-s" min="50" max="150" value="100" step="1">
+                </div>
+                <div>
+                    <label for="bs-k">Prix d'exercice \(K\) = <span class="lam" id="bs-k-val">100</span></label>
+                    <input type="range" id="bs-k" min="50" max="150" value="100" step="1">
+                </div>
+                <div>
+                    <label for="bs-sig">Volatilité \(\sigma\) = <span class="lam" id="bs-sig-val">20 %</span></label>
+                    <input type="range" id="bs-sig" min="5" max="80" value="20" step="1">
+                </div>
+                <div>
+                    <label for="bs-r">Taux sans risque \(r\) = <span class="lam" id="bs-r-val">2,0 %</span></label>
+                    <input type="range" id="bs-r" min="0" max="10" value="2" step="0.25">
+                </div>
+                <div>
+                    <label for="bs-t">Échéance \(\tau\) = <span class="lam" id="bs-t-val">1,00 an</span></label>
+                    <input type="range" id="bs-t" min="0.05" max="3" value="1" step="0.05">
+                </div>
+                <div class="bs-type">
+                    <span class="bs-type-label">Option</span>
+                    <label class="chk"><input type="radio" name="bs-type" value="call" checked> Call</label>
+                    <label class="chk"><input type="radio" name="bs-type" value="put"> Put</label>
+                </div>
+            </div>
+            <svg id="bs-chart" viewBox="0 0 720 360" role="img" aria-label="Prix de l'option selon le cours de l'action" xmlns="http://www.w3.org/2000/svg"></svg>
+            <div class="legend">
+                <span><i class="sw sw-med"></i>Prix de Black et Scholes</span>
+                <span><i class="sw sw-mean"></i>Paiement à l'échéance</span>
+            </div>
+            <div class="bs-stats">
+                <div><span>Call</span><b id="bs-c">8,92</b></div>
+                <div><span>Put</span><b id="bs-p">6,94</b></div>
+                <div><span>\(d_1\)</span><b id="bs-d1">0,200</b></div>
+                <div><span>\(d_2\)</span><b id="bs-d2">0,000</b></div>
+                <div><span>Delta du call \(N(d_1)\)</span><b id="bs-n1">0,579</b></div>
+                <div><span>\(N(d_2) = \mathbb{Q}(S_T > K)\)</span><b id="bs-n2">0,500</b></div>
+            </div>
+            <div class="hint">Parité call-put : \(C - P\) = <b id="bs-cp">1,98</b> et \(S - K e^{-r\tau}\) = <b id="bs-fwd">1,98</b>.</div>
+        </div>
+
+        <!-- 10 -->
+        <h2 id="bs-retenir"><span class="num">10</span>À retenir</h2>
+        <ul class="steps">
+            <li>En combinant l'option et \(\Delta = C_S\) actions, on supprime le risque : par absence d'arbitrage, ce
+                portefeuille rapporte \(r\). On en tire l'équation de Black et Scholes.</li>
+            <li>Le rendement espéré \(\mu\) disparaît : le prix ne dépend que de \(S\), \(K\), \(\tau\), \(r\) et
+                \(\sigma\).</li>
+            <li>La solution est l'espérance actualisée du paiement dans le monde risque-neutre, où l'action rapporte
+                \(r\).</li>
+            <li>Le calcul de cette espérance donne \(C = S\,N(d_1) - K e^{-r\tau} N(d_2)\), avec \(N(d_1)\) le delta et
+                \(N(d_2)\) la probabilité risque-neutre d'exercice.</li>
+        </ul>
+
+        <p class="back"><a href="#">← Tous les développements</a></p>
+        <footer>Cédric Masset · HEIG-VD</footer>
+    </main>
+    </section>
+
     <script>
         (function () {
             var mu = [0.06, 0.10], s1 = 0.15, s2 = 0.25, rho = 0.3;
@@ -1006,6 +1357,7 @@
                 else if (changed) window.scrollTo(0, 0);
                 typeset(view);
                 if (view.id === 'mouvement-brownien-geometrique' && window.__gbmDraw) window.__gbmDraw();
+                if (view.id === 'black-scholes' && window.__bsDraw) window.__bsDraw();
             }
             document.documentElement.classList.add('js');
             window.addEventListener('hashchange', route);
@@ -1139,6 +1491,96 @@
             logIn.addEventListener('change', render);
             document.getElementById('gbm-new').addEventListener('click', function () { draw(); render(); });
             window.__gbmDraw = render;
+            var rz; window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(render, 150); });
+            render();
+        })();
+    </script>
+    <script>
+        /* Black-Scholes calculator: call and put prices, d1, d2, N(d1), N(d2), and the price curve
+           against the share price compared with the payoff at expiry. */
+        (function () {
+            var svg = document.getElementById('bs-chart');
+            if (!svg) return;
+            var ids = ['s', 'k', 'sig', 'r', 't'], inp = {};
+            ids.forEach(function (k) { inp[k] = document.getElementById('bs-' + k); });
+            var radios = Array.prototype.slice.call(document.querySelectorAll('input[name="bs-type"]'));
+            function N(x) {                               // standard normal cdf (Abramowitz-Stegun 7.1.26 on erf)
+                var z = Math.abs(x) / Math.SQRT2, t = 1 / (1 + 0.3275911 * z);
+                var e = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-z * z);
+                return x >= 0 ? 0.5 * (1 + e) : 0.5 * (1 - e);
+            }
+            function bs(S, K, sig, r, tau) {
+                var v = sig * Math.sqrt(tau), d1 = (Math.log(S / K) + (r + sig * sig / 2) * tau) / v, d2 = d1 - v, df = Math.exp(-r * tau);
+                var c = S * N(d1) - K * df * N(d2);
+                return { c: c, p: c - S + K * df, d1: d1, d2: d2 };
+            }
+            function fr(x, d) { return (x < 0 && Math.abs(x) < 0.5 * Math.pow(10, -d) ? 0 : x).toFixed(d).replace('-', '−').replace('.', ','); }
+            var NS = 'http://www.w3.org/2000/svg';
+            function el(name, attrs, parent) {
+                var e = document.createElementNS(NS, name);
+                for (var k in attrs) e.setAttribute(k, attrs[k]);
+                (parent || svg).appendChild(e); return e;
+            }
+            var VW, VH, L, R, TOP, BOT;
+            function layout() {
+                var cw = svg.getBoundingClientRect().width || svg.parentNode.getBoundingClientRect().width || 720;
+                if (cw < 520) { VW = 400; VH = 300; L = 40; R = 388; TOP = 12; BOT = 252; }
+                else { VW = 720; VH = 360; L = 56; R = 704; TOP = 14; BOT = 316; }
+                svg.setAttribute('viewBox', '0 0 ' + VW + ' ' + VH);
+            }
+            function render() {
+                layout();
+                var S = +inp.s.value, K = +inp.k.value, sig = +inp.sig.value / 100, r = +inp.r.value / 100, tau = +inp.t.value;
+                var put = radios.some(function (x) { return x.checked && x.value === 'put'; });
+                document.getElementById('bs-s-val').textContent = S;
+                document.getElementById('bs-k-val').textContent = K;
+                document.getElementById('bs-sig-val').textContent = fr(sig * 100, 0) + ' %';
+                document.getElementById('bs-r-val').textContent = fr(r * 100, (r * 100) % 1 ? 2 : 1) + ' %';
+                document.getElementById('bs-t-val').textContent = fr(tau, 2) + (tau >= 2 ? ' ans' : ' an');
+
+                var o = bs(S, K, sig, r, tau);
+                document.getElementById('bs-c').textContent = fr(o.c, 2);
+                document.getElementById('bs-p').textContent = fr(o.p, 2);
+                document.getElementById('bs-d1').textContent = fr(o.d1, 3);
+                document.getElementById('bs-d2').textContent = fr(o.d2, 3);
+                document.getElementById('bs-n1').textContent = fr(N(o.d1), 3);
+                document.getElementById('bs-n2').textContent = fr(N(o.d2), 3);
+                document.getElementById('bs-cp').textContent = fr(o.c - o.p, 2);
+                document.getElementById('bs-fwd').textContent = fr(S - K * Math.exp(-r * tau), 2);
+
+                // Curve over share prices 30 to 170
+                var x0 = 30, x1 = 170, n = 140, curve = [], pay = [], ymax = 0;
+                for (var i = 0; i <= n; i++) {
+                    var s = x0 + (x1 - x0) * i / n, q = bs(s, K, sig, r, tau), v = put ? q.p : q.c, w = put ? Math.max(K - s, 0) : Math.max(s - K, 0);
+                    curve.push([s, v]); pay.push([s, w]); ymax = Math.max(ymax, v, w);
+                }
+                ymax *= 1.06;
+                function xOf(s) { return L + (s - x0) / (x1 - x0) * (R - L); }
+                function yOf(v) { return BOT - v / ymax * (BOT - TOP); }
+                while (svg.firstChild) svg.removeChild(svg.firstChild);
+                el('style', {}).textContent = 'text{font-family:"IBM Plex Sans",sans-serif;font-size:14px;fill:#6b7480}';
+                var raw = ymax / 5, mag = Math.pow(10, Math.floor(Math.log10(raw))), st = [1, 2, 2.5, 5, 10].map(function (k) { return k * mag; }).filter(function (k) { return k >= raw; })[0];
+                for (var v = 0; v <= ymax; v += st) {
+                    el('line', { x1: L, y1: yOf(v), x2: R, y2: yOf(v), stroke: '#eceae4' });
+                    el('text', { x: L - 8, y: yOf(v) + 5, 'text-anchor': 'end' }).textContent = fr(v, st < 1 ? 1 : 0);
+                }
+                for (var sx = 40; sx <= 160; sx += 20) {
+                    el('line', { x1: xOf(sx), y1: BOT, x2: xOf(sx), y2: BOT + 5, stroke: '#374054' });
+                    el('text', { x: xOf(sx), y: BOT + 22, 'text-anchor': 'middle' }).textContent = sx;
+                }
+                el('text', { x: R, y: BOT + 40, 'text-anchor': 'end' }).textContent = 'cours de l’action';
+                el('line', { x1: L, y1: BOT, x2: R, y2: BOT, stroke: '#374054', 'stroke-width': 1.2 });
+                el('line', { x1: xOf(K), y1: TOP, x2: xOf(K), y2: BOT, stroke: '#b9bfc4', 'stroke-dasharray': '4 4' });
+                el('text', { x: xOf(K) + 6, y: TOP + 14 }).textContent = 'K';
+                function pts(a) { return a.map(function (p) { return xOf(p[0]).toFixed(1) + ',' + yOf(p[1]).toFixed(1); }).join(' '); }
+                el('polyline', { points: pts(pay), fill: 'none', stroke: '#BA7517', 'stroke-width': 2.4, 'stroke-dasharray': '7 5' });
+                el('polyline', { points: pts(curve), fill: 'none', stroke: '#1d2230', 'stroke-width': 2.8, 'stroke-linejoin': 'round' });
+                var cur = put ? o.p : o.c;
+                el('circle', { cx: xOf(S), cy: yOf(cur), r: 6, fill: '#F0B85A', stroke: '#1d2230', 'stroke-width': 2 });
+            }
+            ids.forEach(function (k) { inp[k].addEventListener('input', render); });
+            radios.forEach(function (x) { x.addEventListener('change', render); });
+            window.__bsDraw = render;
             var rz; window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(render, 150); });
             render();
         })();
