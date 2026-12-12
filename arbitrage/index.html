@@ -78,20 +78,8 @@ aside{display:flex;flex-direction:column;gap:20px}
 <div class="app">
 <aside aria-label="Paramètres">
   <div class="grp">
-    <div class="cap">Matière première</div>
-    <div class="f"><label for="preset">Exemple</label>
-      <select id="preset">
-        <option value="">Choisir un exemple…</option>
-        <option value="4">Or : forward trop bon marché</option>
-        <option value="7">Cuivre : forward trop cher</option>
-        <option value="5">Pétrole : actif de consommation</option>
-        <option value="8">Or avec frictions (bande de non-arbitrage)</option>
-      </select></div>
-    <p class="hint">Exemples fictifs, à but pédagogique.</p>
-  </div>
-
-  <div class="grp">
     <div class="cap">Marché</div>
+    <p class="hint">Valeurs initiales fictives, à but pédagogique.</p>
     <div class="grid">
       <div class="f"><label for="S">Comptant S<sub>0</sub> <span class="ul"></span></label><input id="S" data-k="S" type="number" step="any" inputmode="decimal"></div>
       <div class="f"><label for="F">Forward coté F <span class="ul"></span></label><input id="F" data-k="F" type="number" step="any" inputmode="decimal"></div>
@@ -533,7 +521,6 @@ document.addEventListener('click',e=>{
  else if(b.dataset.del){st[b.dataset.del].splice(+b.dataset.i,1);fill();render()}
  else if(b.id==='divadd'||b.id==='stoadd'){const k=b.id==='divadd'?'div':'sto',l=st[k][st[k].length-1];st[k].push({t:l?Math.min(+l.t+0.25,+st.T||1):0.25,a:l?l.a:1});fill();render()}
 });
-$('preset').addEventListener('change',e=>{const i=e.target.value;if(i==='')return;st=Object.assign({},DEF,JSON.parse(JSON.stringify(PRESETS[+i])));fill();render();e.target.value=''});
 
 const ro=new ResizeObserver(()=>draw());ro.observe(svg);
 const TABS=['diagnostic','zones','strategie','formules'];
