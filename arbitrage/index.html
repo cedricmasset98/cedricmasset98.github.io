@@ -62,7 +62,7 @@ aside{display:flex;flex-direction:column;gap:20px}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg button{min-height:38px;padding:6px 13px;border-radius:999px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:14px}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 10px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 10px;align-items:end}
 .f{display:flex;flex-direction:column;gap:4px}
 .f.full{grid-column:1/-1}
 .f label{font-size:13px;color:var(--mute)}
@@ -105,14 +105,14 @@ aside{display:flex;flex-direction:column;gap:20px}
   <div class="grp">
     <div class="cap">Taux et portage</div>
     <div class="grid">
-      <div class="f"><label for="r" id="rlab">Taux sans risque r (%)</label><input id="r" data-k="r" type="number" step="any" inputmode="decimal"></div>
+      <div class="f"><label for="r" id="rlab">Sans risque r (%)</label><input id="r" data-k="r" type="number" step="any" inputmode="decimal"></div>
       <div class="f"><label for="conv">Capitalisation</label>
         <select id="conv" data-k="conv"><option value="cont">Continue</option><option value="ann">Annuelle</option><option value="simp">Simple</option></select></div>
       <div class="f" data-for="yield"><label for="q">Rendement q (%)</label><input id="q" data-k="q" type="number" step="any" inputmode="decimal"></div>
       <div class="f" data-for="fx"><label for="rf">Taux étranger r<sub>f</sub> (%)</label><input id="rf" data-k="rf" type="number" step="any" inputmode="decimal"></div>
-      <div class="f" data-for="com"><label for="sm">Stockage</label>
+      <div class="f" data-for="com"><label for="sm">Type de stockage</label>
         <select id="sm" data-k="sm"><option value="fix">Montants datés</option><option value="prop">Taux u</option></select></div>
-      <div class="f" data-for="com" id="ubox"><label for="u">Taux de stockage u (%)</label><input id="u" data-k="u" type="number" step="any" inputmode="decimal"></div>
+      <div class="f" data-for="com" id="ubox"><label for="u">Stockage u (%)</label><input id="u" data-k="u" type="number" step="any" inputmode="decimal"></div>
       <label class="chk" data-for="com"><input type="checkbox" id="cons" data-k="cons"> Actif de consommation (le stock n'est pas vendu pour arbitrer)</label>
       <label class="chk" data-for="com"><input type="checkbox" id="stk" data-k="stk"> Reverse depuis un stock détenu (stockage économisé)</label>
     </div>
@@ -425,7 +425,7 @@ function render(){
  $('ubox').hidden=!(st.type==='com'&&st.sm==='prop');
  $('frbox').hidden=!st.fr;
  const fx=st.type==='fx';
- $('rlab').innerHTML=fx?`Taux domestique r (%)`:'Taux sans risque r (%)';
+ $('rlab').innerHTML=fx?`Taux domestique r (%)`:'Sans risque r (%)';
  $('Nlab').textContent=fx?`Nominal (${st.fc||'devise étrangère'})`:'Quantité (unités)';
  document.querySelectorAll('.ul').forEach(e=>e.textContent=fx?`(${st.dc||''} par ${st.fc||''})`:'');
 
