@@ -325,57 +325,32 @@ function repo(p){
 }
 
 function steps(m,p,rB,rL,c,b){
- const S=p.S,F=p.F,T=p.T,R=[],add=(t,a,v)=>R.push({t,a,v}),n6=x=>nf(x,6);
- const RB=st.fr?'r<sub>b</sub>':'r',RL=st.fr?'r<sub>l</sub>':'r',dc=esc(st.dc||'DOM'),fc=esc(st.fc||'FOR'),cc=c?' (coût de transaction inclus)':'';
- const fwS=`Vendre le forward : livrer 1 unité à T contre ${nf(F)}`,fwL=`Acheter le forward : recevoir 1 unité à T contre ${nf(F)}`;
- if(m==='cc'){
-  if(p.type==='none'){const A=S*(1+c);
-   add(0,'Acheter 1 unité au comptant'+cc,-A);add(0,`Emprunter ${nf(A)} à ${RB} jusqu'à T`,A);add(0,fwS,0);
-   add(T,'Livrer l\'unité et encaisser le prix forward',F);add(T,'Rembourser l\'emprunt avec intérêts',-A*G(rB,T))}
-  else if(p.type==='div'){const A=S*(1+c);add(0,'Acheter 1 unité au comptant'+cc,-A);
-   p.fl.forEach(f=>{const L=f.a/G(rB,f.t);add(0,`Emprunter ${nf(L)} à ${RB} jusqu'à t = ${tf(f.t)} (remboursé par le revenu)`,L);add(f.t,`Encaisser le revenu de ${nf(f.a)}`,f.a);add(f.t,'Rembourser cet emprunt',-f.a)});
-   const B=A-b.Ib;add(0,`Emprunter le solde ${nf(B)} à ${RB} jusqu'à T`,B);add(0,fwS,0);
-   add(T,'Livrer l\'unité et encaisser le prix forward',F);add(T,'Rembourser l\'emprunt du solde avec intérêts',-B*G(rB,T))}
-  else if(p.type==='yield'){const x=1/G(p.q,T),A=S*(1+c)*x;
-   add(0,`Acheter ${n6(x)} unité au comptant${cc}`,-A);add(0,`Emprunter ${nf(A)} à ${RB} jusqu'à T`,A);add(0,fwS,0);
-   add(-1,'Réinvestir chaque revenu dans le sous-jacent : la position atteint 1 unité à T',null);
-   add(T,'Livrer 1 unité et encaisser le prix forward',F);add(T,'Rembourser l\'emprunt avec intérêts',-A*G(rB,T))}
-  else if(p.type==='fx'){const x=1/G(p.rf,T),A=S*(1+c)*x;
-   add(0,`Emprunter ${nf(A)} ${dc} à ${RB} jusqu'à T`,A);add(0,`Acheter ${n6(x)} ${fc} au comptant${cc}`,-A);add(0,`Placer les ${fc} à r<sub>f</sub> jusqu'à T`,0);add(0,`Vendre 1 ${fc} à terme à ${nf(F)} ${dc}`,0);
-   add(T,`Le placement rend 1 ${fc}, livré contre ${nf(F)} ${dc}`,F);add(T,`Rembourser l'emprunt en ${dc} avec intérêts`,-A*G(rB,T))}
-  else if(p.sm==='fix'){const A=S*(1+c);add(0,'Acheter 1 unité au comptant'+cc,-A);
-   p.fl.forEach(f=>{const L=f.a/G(rL,f.t);add(0,`Placer ${nf(L)} à ${RL} jusqu'à t = ${tf(f.t)} pour payer le stockage`,-L);add(f.t,'Récupérer ce placement',f.a);add(f.t,`Payer le stockage de ${nf(f.a)}`,-f.a)});
-   const B=A+b.Ul;add(0,`Emprunter ${nf(B)} à ${RB} jusqu'à T`,B);add(0,fwS,0);
-   add(T,'Livrer l\'unité et encaisser le prix forward',F);add(T,'Rembourser l\'emprunt avec intérêts',-B*G(rB,T))}
-  else{const x=G(p.u,T),A=S*(1+c)*x;
-   add(0,`Acheter ${n6(x)} unité au comptant${cc}`,-A);add(0,`Emprunter ${nf(A)} à ${RB} jusqu'à T`,A);add(0,fwS,0);
-   add(-1,'Le stockage proportionnel (taux u) consomme la différence : il reste 1 unité à T',null);
-   add(T,'Livrer 1 unité et encaisser le prix forward',F);add(T,'Rembourser l\'emprunt avec intérêts',-A*G(rB,T))}
- }else{
-  if(p.type==='none'){const A=S*(1-c);
-   add(0,'Emprunter 1 unité du sous-jacent auprès d\'un prêteur de titres (à restituer à T)',0);add(0,'Vendre cette unité au comptant (vente à découvert)'+cc,A);add(0,`Prêter ${nf(A)} à ${RL} jusqu'à T`,-A);add(0,fwL,0);
-   add(T,'Récupérer le prêt avec intérêts',A*G(rL,T));add(T,'Payer le prix forward, recevoir l\'unité et la restituer au prêteur du titre',-F)}
-  else if(p.type==='div'){const A=S*(1-c);add(0,'Emprunter 1 unité du sous-jacent auprès d\'un prêteur de titres (à restituer à T)',0);add(0,'Vendre cette unité au comptant (vente à découvert)'+cc,A);
-   p.fl.forEach(f=>{const L=f.a/G(rL,f.t);add(0,`Prêter ${nf(L)} à ${RL} jusqu'à t = ${tf(f.t)}`,-L);add(f.t,'Récupérer ce prêt',f.a);add(f.t,`Verser le revenu de ${nf(f.a)} au prêteur du titre`,-f.a)});
-   const B=A-b.Il;add(0,`Prêter le solde ${nf(B)} à ${RL} jusqu'à T`,-B);add(0,fwL,0);
-   add(T,'Récupérer le prêt du solde avec intérêts',B*G(rL,T));add(T,'Payer le prix forward, recevoir l\'unité et la restituer',-F)}
-  else if(p.type==='yield'){const x=1/G(p.q,T),A=S*(1-c)*x;
-   add(0,`Emprunter ${n6(x)} unité du sous-jacent auprès d'un prêteur de titres`,0);add(0,`Vendre ces unités au comptant (vente à découvert)${cc}`,A);add(0,`Prêter ${nf(A)} à ${RL} jusqu'à T`,-A);add(0,fwL,0);
-   add(-1,'Payer les revenus dus en vendant à découvert des unités supplémentaires : la dette atteint 1 unité à T',null);
-   add(T,'Récupérer le prêt avec intérêts',A*G(rL,T));add(T,'Payer le prix forward, recevoir 1 unité et la restituer',-F)}
-  else if(p.type==='fx'){const x=1/G(p.rf,T),A=S*(1-c)*x;
-   add(0,`Emprunter ${n6(x)} ${fc} à r<sub>f</sub> jusqu'à T`,0);add(0,`Les convertir au comptant en ${dc}${cc}`,A);add(0,`Prêter ${nf(A)} ${dc} à ${RL} jusqu'à T`,-A);add(0,`Acheter 1 ${fc} à terme à ${nf(F)} ${dc}`,0);
-   add(T,`Récupérer le prêt en ${dc} avec intérêts`,A*G(rL,T));add(T,`Payer ${nf(F)} ${dc}, recevoir 1 ${fc} et rembourser l'emprunt en ${fc}`,-F)}
-  else if(!p.stk){const A=S*(1-c);
-   add(0,'Emprunter 1 unité de la marchandise auprès d\'un prêteur (à restituer à T)',0);add(0,'Vendre cette unité au comptant (vente à découvert : aucun stockage payé ni économisé)'+cc,A);add(0,`Prêter ${nf(A)} à ${RL} jusqu'à T`,-A);add(0,fwL,0);
-   add(T,'Récupérer le prêt avec intérêts',A*G(rL,T));add(T,'Payer le prix forward, recevoir l\'unité et la restituer au prêteur',-F)}
-  else if(p.sm==='fix'){const A=S*(1-c);add(0,'Vendre 1 unité depuis le stock détenu'+cc,A);
-   p.fl.forEach(f=>{const L=f.a/G(rB,f.t);add(0,`Emprunter ${nf(L)} à ${RB} jusqu'à t = ${tf(f.t)} (remboursé par le stockage économisé)`,L);add(f.t,`Stockage économisé de ${nf(f.a)}`,f.a);add(f.t,'Rembourser cet emprunt',-f.a)});
-   const B=A+b.Ub;add(0,`Prêter ${nf(B)} à ${RL} jusqu'à T`,-B);add(0,fwL,0);
-   add(T,'Récupérer le prêt avec intérêts',B*G(rL,T));add(T,'Payer le prix forward et reconstituer le stock',-F)}
-  else{const x=G(p.u,T),A=S*(1-c)*x;
-   add(0,`Vendre ${n6(x)} unité du stock (soit 1 unité à T, net du stockage)${cc}`,A);add(0,`Prêter ${nf(A)} à ${RL} jusqu'à T`,-A);add(0,fwL,0);
-   add(T,'Récupérer le prêt avec intérêts',A*G(rL,T));add(T,'Payer le prix forward et reconstituer le stock',-F)}
+ const S=p.S,F=p.F,T=p.T,N=p.N,R=[],add=(t,a,v)=>R.push({t,a,v});
+ const RB=st.fr?'r<sub>b</sub>':'r',RL=st.fr?'r<sub>l</sub>':'r',cc=c?' (coût de transaction inclus)':'';
+ const fq=q=>new Intl.NumberFormat('fr-CH',{maximumFractionDigits:4}).format(q);
+ const un=q=>`${fq(q)} unité${q>=2?'s':''}`,mt=x=>nf(x*N);
+ const fwd=(dir)=>`${dir} le forward : ${dir==='Vendre'?'livrer':'recevoir'} ${un(N)} à T à ${nf(F)} par unité, soit ${mt(F)}`;
+ const x=G(p.u,T);
+ if(m==='cc'){const A=S*(1+c)*x;
+  add(0,`Acheter ${un(N*x)} au comptant à ${nf(S*(1+c))} par unité${cc}`,-A);
+  add(0,`Emprunter ${mt(A)} à ${RB} jusqu'à T`,A);
+  add(0,fwd('Vendre'),0);
+  add(-1,`Le stockage proportionnel (taux u) consomme ${un(N*(x-1))} : il reste ${un(N)} à T`,null);
+  add(T,`Livrer les ${un(N)} et encaisser ${mt(F)}`,F);
+  add(T,`Rembourser l'emprunt avec intérêts : ${mt(A)} × ${nf(G(rB,T),6)}`,-A*G(rB,T));
+ }else if(!p.stk){const A=S*(1-c);
+  add(0,`Emprunter ${un(N)} de la marchandise auprès d'un prêteur (à restituer à T)`,0);
+  add(0,`Vendre ces ${un(N)} au comptant à ${nf(S*(1-c))} par unité (vente à découvert : aucun stockage payé ni économisé)${cc}`,A);
+  add(0,`Prêter ${mt(A)} à ${RL} jusqu'à T`,-A);
+  add(0,fwd('Acheter'),0);
+  add(T,`Récupérer le prêt avec intérêts : ${mt(A)} × ${nf(G(rL,T),6)}`,A*G(rL,T));
+  add(T,`Payer ${mt(F)}, recevoir les ${un(N)} et les restituer au prêteur`,-F);
+ }else{const A=S*(1-c)*x;
+  add(0,`Vendre ${un(N*x)} du stock à ${nf(S*(1-c))} par unité (soit ${un(N)} à T, net du stockage)${cc}`,A);
+  add(0,`Prêter ${mt(A)} à ${RL} jusqu'à T`,-A);
+  add(0,fwd('Acheter'),0);
+  add(T,`Récupérer le prêt avec intérêts : ${mt(A)} × ${nf(G(rL,T),6)}`,A*G(rL,T));
+  add(T,`Payer ${mt(F)}, recevoir les ${un(N)} et reconstituer le stock`,-F);
  }
  return R;
 }
