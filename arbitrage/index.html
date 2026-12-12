@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Arbitrage de forwards</title>
-<meta name="claude:search" content="Calculatrice d'arbitrage de contrats forward sur matières premières fondée sur le modèle de coût de portage (cost of carry). On saisit le prix au comptant, le forward de marché, l'échéance, les taux, les coûts de stockage (montants datés ou taux proportionnel) dans une barre latérale ; la page vérifie les conditions de non-arbitrage, trace les zones d'arbitrage selon l'échéance et détaille les étapes du cash-and-carry ou du reverse cash-and-carry. Mise en page académique sobre, titres à empattements, onglets numérotés et figures légendées.">
+<meta name="claude:search" content="Calculatrice d'arbitrage de contrats forward sur matières premières fondée sur le modèle de coût de portage (cost of carry). On saisit le prix au comptant, le forward de marché, l'échéance, les taux, le taux de stockage proportionnel u dans une barre latérale ; la page vérifie les conditions de non-arbitrage, trace les zones d'arbitrage selon l'échéance et détaille les étapes du cash-and-carry ou du reverse cash-and-carry. Mise en page académique sobre, titres à empattements, onglets numérotés et figures légendées.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -110,8 +110,6 @@ aside{display:flex;flex-direction:column;gap:20px}
         <select id="conv" data-k="conv"><option value="cont">Continue</option><option value="ann">Annuelle</option><option value="simp">Simple</option></select></div>
       <div class="f" data-for="yield"><label for="q">Rendement q (%)</label><input id="q" data-k="q" type="number" step="any" inputmode="decimal"></div>
       <div class="f" data-for="fx"><label for="rf">Taux étranger r<sub>f</sub> (%)</label><input id="rf" data-k="rf" type="number" step="any" inputmode="decimal"></div>
-      <div class="f" data-for="com"><label for="sm">Type de stockage</label>
-        <select id="sm" data-k="sm"><option value="fix">Montants datés</option><option value="prop">Taux u</option></select></div>
       <div class="f" data-for="com" id="ubox"><label for="u">Stockage u (%)</label><input id="u" data-k="u" type="number" step="any" inputmode="decimal"></div>
       <label class="chk" data-for="com"><input type="checkbox" id="cons" data-k="cons"> Actif de consommation (le stock n'est pas vendu pour arbitrer)</label>
       <label class="chk" data-for="com"><input type="checkbox" id="stk" data-k="stk"> Reverse depuis un stock détenu (stockage économisé)</label>
@@ -123,12 +121,6 @@ aside{display:flex;flex-direction:column;gap:20px}
     <div class="flows" id="divfl"></div>
     <button class="add" id="divadd" type="button">Ajouter un revenu</button>
     <p class="hint">Date en années ; seuls les flux avec 0 &lt; t ≤ T comptent.</p>
-  </div>
-  <div class="grp" id="stobox">
-    <div class="cap">Coûts de stockage</div>
-    <div class="flows" id="stofl"></div>
-    <button class="add" id="stoadd" type="button">Ajouter un coût</button>
-    <p class="hint">Montant par unité payé à la date t (en années).</p>
   </div>
 
   <div class="grp">
@@ -238,7 +230,7 @@ h2.sec{font-size:22px;font-weight:600}
         <li><strong>Cash-and-carry</strong> si F &gt; borne supérieure : on achète le sous-jacent au comptant en empruntant, on le porte jusqu'à T et on le livre via un forward vendeur.</li>
         <li><strong>Reverse cash-and-carry</strong> si F &lt; borne inférieure : on emprunte le sous-jacent, on le vend au comptant, on place le produit et on rachète à terme pour le restituer.</li>
         <li>Sans frictions, les deux bornes coïncident avec F<sub>0</sub>. Avec frictions, on emprunte à r<sub>b</sub>, on prête à r<sub>l</sub> et le coût de transaction c renchérit l'achat (S<sub>0</sub>(1+c)) ou réduit le produit de la vente (S<sub>0</sub>(1−c)).</li>
-        <li>Coûts de stockage : seul le cash-and-carry les supporte, car l'arbitrageur détient l'actif jusqu'à T ; le vendeur à découvert ne les économise pas. Même sans frictions, on obtient donc une bande : S<sub>0</sub>·capitalisation ≤ F ≤ (S<sub>0</sub>+U)·capitalisation. Si l'on vend depuis un stock détenu, le stockage est économisé et les deux bornes se rejoignent.</li>
+        <li>Coûts de stockage : seul le cash-and-carry les supporte, car l'arbitrageur détient l'actif jusqu'à T ; le vendeur à découvert ne les économise pas. Même sans frictions, on obtient donc une bande : S<sub>0</sub>·e<sup>rT</sup> ≤ F ≤ S<sub>0</sub>·e<sup>(r+u)T</sup> (en capitalisation continue). Si l'on vend depuis un stock détenu, le stockage est économisé et les deux bornes se rejoignent.</li>
         <li>Pour un actif de consommation, seule la borne supérieure est contraignante. Un forward plus bas que le coût de portage complet révèle un rendement d'opportunité (convenience yield).</li>
         <li>Le taux repo implicite est le taux r qui égalise F<sub>0</sub> et le forward coté.</li>
       </ul>
@@ -265,7 +257,7 @@ const PRESETS=[
 ];
 let st;
 try{st=Object.assign({},DEF,JSON.parse(localStorage.getItem('fwdarb2')||'{}'))}catch(e){st=Object.assign({},DEF)}
-st.type='com';
+st.type='com';st.sm='prop';
 const save=()=>{try{localStorage.setItem('fwdarb2',JSON.stringify(st))}catch(e){}};
 
 const G=(r,t)=>st.conv==='cont'?Math.exp(r*t):st.conv==='ann'?Math.pow(1+r,t):1+r*t;
@@ -421,7 +413,6 @@ function render(){
  save();
  document.querySelectorAll('#seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.type===st.type));
  document.querySelectorAll('[data-for]').forEach(e=>e.hidden=e.dataset.for!==st.type);
- $('stobox').hidden=!(st.type==='com'&&st.sm==='fix');
  $('ubox').hidden=!(st.type==='com'&&st.sm==='prop');
  $('frbox').hidden=!st.fr;
  const fx=st.type==='fx';
@@ -527,7 +518,7 @@ function flows(key,box){
 }
 function fill(){
  document.querySelectorAll('[data-k]').forEach(e=>{const v=st[e.dataset.k];if(e.type==='checkbox')e.checked=!!v;else e.value=v??''});
- flows('div','divfl');flows('sto','stofl');
+ flows('div','divfl');
 }
 
 document.addEventListener('input',e=>{
