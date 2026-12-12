@@ -251,22 +251,22 @@ h2.sec{font-size:22px;font-weight:600}
 <script>
 {
 const $=id=>document.getElementById(id);
-const DEF={type:'com',conv:'cont',S:2600,F:2680,T:1,r:4,N:100,q:3,rf:2,dc:'CHF',fc:'EUR',sm:'fix',u:2,cons:false,stk:false,fr:false,rb:5.5,rl:4.5,tc:0.1,div:[{t:0.3333,a:1}],sto:[{t:0.5,a:3},{t:1,a:3}]};
+const DEF={type:'com',conv:'cont',S:2600,F:2680,T:1,r:4,N:100,q:3,rf:2,dc:'CHF',fc:'EUR',sm:'prop',u:0.5,cons:false,stk:false,fr:false,rb:5.5,rl:4.5,tc:0.1,div:[{t:0.3333,a:1}],sto:[{t:0.5,a:3},{t:1,a:3}]};
 const PRESETS=[
  {type:'none',S:40,F:43,T:0.25,r:5,fr:false},
  {type:'div',S:50,F:51,T:0.75,r:8,div:[{t:0.3333,a:1}],fr:false},
  {type:'yield',S:12000,F:11950,T:0.5,r:1,q:3,N:10,fr:false},
  {type:'fx',S:0.93,F:0.93,T:1,r:0.25,rf:2,dc:'CHF',fc:'EUR',N:1000000,fr:false},
- {type:'com',S:2600,F:2680,T:1,r:4,sm:'fix',sto:[{t:0.5,a:3},{t:1,a:3}],cons:false,N:100,fr:false},
+ {type:'com',S:2600,F:2680,T:1,r:4,sm:'prop',u:0.5,cons:false,N:100,fr:false},
  {type:'com',S:70,F:69,T:0.5,r:4,sm:'prop',u:2,cons:true,N:1000,fr:false},
  {type:'none',S:40,F:40.9,T:0.5,r:4,fr:true,rb:5,rl:3.5,tc:0.2,N:100},
  {type:'com',S:9000,F:9450,T:0.5,r:4.5,sm:'prop',u:3,cons:true,N:25,fr:false},
- {type:'com',S:2600,F:2725,T:1,r:4,sm:'fix',sto:[{t:0.5,a:3},{t:1,a:3}],cons:false,N:100,fr:true,rb:4.5,rl:3.5,tc:0.1}
+ {type:'com',S:2600,F:2725,T:1,r:4,sm:'prop',u:0.5,cons:false,N:100,fr:true,rb:4.5,rl:3.5,tc:0.1}
 ];
 let st;
-try{st=Object.assign({},DEF,JSON.parse(localStorage.getItem('fwdarb1')||'{}'))}catch(e){st=Object.assign({},DEF)}
+try{st=Object.assign({},DEF,JSON.parse(localStorage.getItem('fwdarb2')||'{}'))}catch(e){st=Object.assign({},DEF)}
 st.type='com';
-const save=()=>{try{localStorage.setItem('fwdarb1',JSON.stringify(st))}catch(e){}};
+const save=()=>{try{localStorage.setItem('fwdarb2',JSON.stringify(st))}catch(e){}};
 
 const G=(r,t)=>st.conv==='cont'?Math.exp(r*t):st.conv==='ann'?Math.pow(1+r,t):1+r*t;
 const Gi=(x,t)=>st.conv==='cont'?Math.log(x)/t:st.conv==='ann'?Math.pow(x,1/t)-1:(x-1)/t;
