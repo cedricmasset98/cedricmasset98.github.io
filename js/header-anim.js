@@ -92,7 +92,7 @@
         // One grid row per equation (same pitch as every other line, see css/styles.css):
         // left-hand sides are right-aligned in their own column so the "=" signs line up.
         [['r_t', '\\ln(P_t/P_{t-1}) = \\mu + \\varepsilon_t'],
-         ['\\varepsilon_t', '\\sigma_t\\, z_t, \\quad z_t \\sim t_\\nu'],
+         ['\\varepsilon_t', '\\sigma_t\\, z_t, \\quad z_t \\sim t_\\nu(0,1)'],
          ['\\sigma_t^2', '\\omega + \\alpha\\, \\varepsilon_{t-1}^2 + \\beta\\, \\sigma_{t-1}^2']
         ].forEach(function (e) { row(e[0], 'lm-lhs'); row('{} = ' + e[1], 'lm-rhs'); });
         row('\\alpha = ' + ALPHA.toFixed(2) + ',\\;\\; \\beta = ' + BETA.toFixed(2) + ',\\;\\; \\nu = ' + NU + ',\\;\\; \\mu = ' + (MU * 100).toFixed(2) + '\\,\\%,\\;\\; \\sigma_\\infty = ' + (VOL * 100).toFixed(2) + '\\,\\%');
