@@ -5,7 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Développements mathématiques — Cédric Masset</title>
-    <meta name="description" content="Développements de finance pas à pas : portefeuille optimal d'actifs risqués selon la prudence λ, mouvement brownien géométrique résolu avec le lemme d'Itô, et formule de Black et Scholes.">
+    <meta name="description" content="Développements de finance pas à pas : portefeuille optimal d'actifs risqués démontré avec le lagrangien, mouvement brownien géométrique résolu avec le lemme d'Itô, et formule de Black et Scholes.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
@@ -293,6 +293,8 @@
         .sw-mean { border-top: 2.6px dashed var(--gold); }
         .sw-med { border-top: 2.6px solid var(--ink); }
         .sw-band { height: 12px !important; background: rgba(240, 184, 90, .3); }
+        .pf-dot { width: 12px !important; height: 12px !important; border-radius: 50%; background: var(--gold-light); border: 2px solid var(--ink); }
+        #pf-frontier { width: 100%; height: auto; display: block; margin-top: 18px; }
         .sim-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin: 12px 0 6px; }
         .sim-actions button {
             font-family: 'IBM Plex Sans', sans-serif; font-size: 14px; color: var(--slate); background: #fff;
@@ -343,10 +345,10 @@
             <a class="card" href="#portefeuille-optimal">
                 <svg viewBox="0 0 320 160" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><rect width="320" height="160" fill="#10131b"/><g stroke="#3a4256" stroke-width="1"><line x1="34" y1="52" x2="300" y2="52"/><line x1="34" y1="82" x2="300" y2="82"/><line x1="34" y1="112" x2="300" y2="112"/></g><line x1="34" y1="132" x2="306" y2="132" stroke="#7d8698" stroke-width="1.2"/><line x1="34" y1="132" x2="34" y2="14" stroke="#7d8698" stroke-width="1.2"/><polyline points="34.0,132.0 37.3,127.0 40.6,122.3 44.0,117.7 47.3,113.4 50.6,109.2 54.0,105.2 57.3,101.4 60.6,97.8 63.9,94.3 67.2,91.0 70.6,87.8 73.9,84.8 77.2,81.9 80.5,79.1 83.9,76.5 87.2,74.0 90.5,71.5 93.8,69.2 97.2,67.0 100.5,64.9 103.8,62.9 107.2,60.9 110.5,59.1 113.8,57.3 117.1,55.6 120.5,54.0 123.8,52.5 127.1,51.0 130.4,49.6 133.8,48.2 137.1,46.9 140.4,45.7 143.7,44.5 147.1,43.4 150.4,42.3 153.7,41.3 157.0,40.3 160.3,39.4 163.7,38.5 167.0,37.6 170.3,36.8 173.7,36.0 177.0,35.2 180.3,34.5 183.6,33.8 186.9,33.2 190.3,32.6 193.6,32.0 196.9,31.4 200.2,30.8 203.6,30.3 206.9,29.8 210.2,29.3 213.6,28.9 216.9,28.4 220.2,28.0 223.5,27.6 226.8,27.2 230.2,26.9 233.5,26.5 236.8,26.2 240.2,25.9 243.5,25.6 246.8,25.3 250.1,25.0 253.4,24.7 256.8,24.5 260.1,24.2 263.4,24.0 266.8,23.8 270.1,23.5 273.4,23.3 276.7,23.1 280.1,23.0 283.4,22.8 286.7,22.6 290.0,22.4 293.3,22.3 296.7,22.1 300.0,22.0" fill="none" stroke="#F0B85A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 <div class="card-body">
-                    <span class="tag">Version vulgarisée</span>
-                    <h2>Comment répartir son argent entre plusieurs placements risqués ?</h2>
-                    <p>De la fonction d'utilité CARA jusqu'à la formule du portefeuille optimal d'actifs risqués, selon le
-                        degré de prudence λ. Avec un curseur pour voir le portefeuille changer.</p>
+                    <span class="tag">Démonstration complète</span>
+                    <h2>Le portefeuille optimal d'actifs risqués</h2>
+                    <p>De l'utilité CARA et de rendements normaux jusqu'à w*(λ) = w<sub>min</sub> + z/λ par le lagrangien,
+                        sans actif sans risque, puis la frontière efficiente. Avec un curseur sur l'aversion au risque λ.</p>
                     <span class="more">Lire le développement →</span>
                 </div>
             </a>
@@ -376,14 +378,14 @@
     </section>
 
 
-    <section class="view" id="portefeuille-optimal" data-title="Comment répartir son argent entre plusieurs placements risqués ? — Cédric Masset">
+    <section class="view" id="portefeuille-optimal" data-title="Le portefeuille optimal d'actifs risqués — Cédric Masset">
 
     <div class="top">
         <div class="top-inner">
             <a class="home" href="/">Cédric Masset</a><span class="crumb-sep">/</span><a class="home" href="#">Développements</a>
-            <h1>Comment répartir son argent entre plusieurs placements risqués ?</h1>
-            <p>Version vulgarisée : de la « satisfaction » d'un investisseur jusqu'à la formule du portefeuille optimal,
-                selon son degré de prudence \(\lambda\).</p>
+            <h1>Le portefeuille optimal d'actifs risqués</h1>
+            <p>Démonstration complète : de l'utilité CARA et de rendements normaux jusqu'à la formule fermée du
+                portefeuille optimal en fonction de l'aversion au risque \(\lambda\), sans actif sans risque.</p>
         </div>
     </div>
 
@@ -392,46 +394,52 @@
         <nav class="toc">
             <strong>Plan</strong>
             <ol>
-                <li><a href="#question">La question</a></li>
-                <li><a href="#utilite">Mesurer la satisfaction</a></li>
-                <li><a href="#ec">Le prix du risque : l'équivalent certain</a></li>
-                <li><a href="#note">La note d'un portefeuille</a></li>
-                <li><a href="#lambda">\(\lambda\), le curseur de prudence</a></li>
-                <li><a href="#solution">La solution</a></li>
-                <li><a href="#exemple">Exemple : deux actions</a></li>
-                <li><a href="#retenir">À retenir</a></li>
+                <li><a href="#pf-cadre">Le cadre</a></li>
+                <li><a href="#pf-cara">Les préférences : l'utilité CARA</a></li>
+                <li><a href="#pf-richesse">La loi de la richesse finale</a></li>
+                <li><a href="#pf-esperance">L'espérance d'utilité</a></li>
+                <li><a href="#pf-critere">Équivalent certain et critère moyenne-variance</a></li>
+                <li><a href="#pf-lagrange">Résolution par le lagrangien</a></li>
+                <li><a href="#pf-solution">La solution</a></li>
+                <li><a href="#pf-proprietes">Propriétés de la solution</a></li>
+                <li><a href="#pf-exemple">Exemple à deux actifs</a></li>
+                <li><a href="#pf-retenir">À retenir</a></li>
             </ol>
         </nav>
 
         <!-- 1 -->
-        <h2 id="question"><span class="num">1</span>La question</h2>
+        <h2 id="pf-cadre"><span class="num">1</span>Le cadre</h2>
 
-        <p class="lead">Vous avez une somme à placer et plusieurs actions à disposition. Certaines rapportent plus en
-            moyenne, mais elles bougent aussi davantage. Combien mettre dans chacune ?</p>
-        <p>Deux règles du jeu :</p>
+        <p class="lead">Un investisseur dispose d'une richesse initiale \(W_0 > 0\) et peut la répartir entre \(n\) actifs
+            risqués sur une période. Il n'y a pas d'actif sans risque.</p>
         <ul class="steps">
-            <li>tout l'argent est investi dans ces placements risqués : il n'y a pas de compte épargne sans risque à
-                côté ;</li>
-            <li>les parts investies, appelées <strong>poids</strong> et notées \(w_1, w_2, \dots\), font 100 % au
-                total. Un poids négatif est permis : il correspond à une vente à découvert.</li>
+            <li>Le vecteur des rendements simples \(\bR = (R_1, \dots, R_n)^\top\) suit une loi normale multivariée
+                \(\mathcal{N}(\bmu, \bS)\), d'espérance \(\bmu\) et de matrice de variance-covariance \(\bS\).</li>
+            <li>\(\bS\) est symétrique définie positive, donc inversible : aucun actif n'est une combinaison sans risque
+                des autres.</li>
+            <li>Le portefeuille est décrit par le vecteur des poids \(\bw \in \mathbb{R}^n\), la part de la richesse
+                placée dans chaque actif. Toute la richesse est investie : \(\bone^\top \bw = 1\), où \(\bone\) est le
+                vecteur de uns. Les poids négatifs (ventes à découvert) sont permis.</li>
         </ul>
-        <p>Pour répondre, il faut d'abord savoir ce que l'investisseur cherche à obtenir.</p>
+        <p>La richesse en fin de période vaut</p>
+        \[
+        W = W_0\,\big(1 + \bw^\top \bR\big).
+        \]
 
         <!-- 2 -->
-        <h2 id="utilite"><span class="num">2</span>Mesurer la satisfaction</h2>
+        <h2 id="pf-cara"><span class="num">2</span>Les préférences : l'utilité CARA</h2>
 
-        <p>En économie, on décrit les goûts d'une personne par une <strong>fonction d'utilité</strong> : elle transforme
-            une richesse en un niveau de satisfaction. On utilise ici la fonction dite <strong>CARA</strong> :</p>
+        <p>L'investisseur maximise l'espérance de son utilité \(\E[U(W)]\), avec la fonction d'utilité exponentielle</p>
         \[
-        U(W) = -\,e^{-aW}.
+        U(W) = -\,e^{-aW}, \qquad a > 0.
         \]
-        <p>Sa forme exacte importe peu. Ce qui compte, ce sont deux propriétés :</p>
-        <ul class="steps">
-            <li><strong>Plus de richesse, c'est toujours mieux</strong> : la courbe monte.</li>
-            <li><strong>Chaque franc supplémentaire fait un peu moins plaisir que le précédent</strong> : la courbe
-                s'aplatit. Conséquence : perdre 1 000 francs fait plus mal que gagner 1 000 francs ne fait plaisir.
-                L'investisseur n'aime donc pas le risque.</li>
-        </ul>
+        <p>Ses dérivées sont \(U'(W) = a\,e^{-aW} > 0\) et \(U''(W) = -a^2\,e^{-aW} < 0\) : l'utilité est croissante
+            (plus de richesse est préférable) et strictement concave (l'investisseur a de l'aversion au risque). Son
+            coefficient d'aversion absolue au risque est constant :</p>
+        \[
+        -\frac{U''(W)}{U'(W)} = a.
+        \]
+        <p>D'où le nom CARA, pour <em>constant absolute risk aversion</em>.</p>
         <figure class="chart">
 <svg viewBox="0 0 640 400" role="img" aria-label="Graphique de la fonction d utilité CARA" xmlns="http://www.w3.org/2000/svg">
 <style>text{font-family:"IBM Plex Sans",sans-serif;font-size:19px;fill:#374054}.sm{font-size:17px;fill:#6b7480}.g{fill:#BA7517;font-weight:600}.r{fill:#b3412f;font-weight:600}</style>
@@ -460,154 +468,236 @@
 <circle cx="370.0" cy="59.6" r="5.5" fill="#fff" stroke="#374054" stroke-width="2.5"/>
 <text x="598.0" y="25.4" text-anchor="end" class="sm">la courbe s’aplatit</text>
 </svg>
-            <figcaption>Fonction d'utilité CARA \(U(W) = -e^{-aW}\) (ici avec \(a = 1\)). En partant de \(W_0\), gagner 1
-                augmente la satisfaction beaucoup moins que perdre 1 ne la diminue. C'est l'aversion au risque. Les
-                valeurs de \(U\) sont négatives, mais seul leur classement compte : plus haut, c'est mieux.</figcaption>
+            <figcaption>Fonction d'utilité CARA \(U(W) = -e^{-aW}\), ici avec \(a = 1\). Par concavité, un gain de 1 à
+                partir de \(W_0\) augmente moins l'utilité qu'une perte de 1 ne la diminue : c'est l'aversion au risque.
+                Les valeurs de \(U\) sont négatives, mais seul leur ordre compte, car l'utilité n'est définie qu'à une
+                transformation affine croissante près.</figcaption>
         </figure>
 
-        <p>Le nombre \(a\) mesure à quel point il n'aime pas le risque. Plus \(a\) est grand, plus il est prudent.</p>
-
         <!-- 3 -->
-        <h2 id="ec"><span class="num">3</span>Le prix du risque : l'équivalent certain</h2>
+        <h2 id="pf-richesse"><span class="num">3</span>La loi de la richesse finale</h2>
 
-        <p>Imaginez qu'on vous propose un pari : 50 % de chances de gagner 2 000 francs, 50 % de chances de ne rien
-            gagner. En moyenne, ce pari vaut 1 000 francs. Pourtant, si on vous proposait plutôt 900 francs garantis,
-            vous accepteriez probablement.</p>
-        <p>La somme garantie qui vous rend aussi satisfait que le pari s'appelle l'<strong>équivalent certain</strong>.
-            L'écart avec la moyenne (ici 100 francs) est ce que vous êtes prêt à abandonner pour ne plus subir le
-            risque.</p>
+        <p>Le rendement du portefeuille \(R_p = \bw^\top \bR\) est une combinaison linéaire d'un vecteur gaussien : il suit
+            donc une loi normale, d'espérance et de variance</p>
+        \[
+        \E[R_p] = \bw^\top \bmu, \qquad \Var(R_p) = \bw^\top \bS\, \bw.
+        \]
+        <p>La richesse finale, transformation affine de \(R_p\), est elle aussi normale :</p>
+        \[
+        W \sim \mathcal{N}(m, s^2), \qquad m = W_0\,\big(1 + \bw^\top \bmu\big), \qquad s^2 = W_0^2\; \bw^\top \bS\, \bw.
+        \]
 
-        <p>Avec la fonction CARA, et si les rendements des actions suivent une loi normale (la courbe en cloche), un
-            calcul exact donne une formule très simple :</p>
+        <!-- 4 -->
+        <h2 id="pf-esperance"><span class="num">4</span>L'espérance d'utilité</h2>
+
         <div class="result">
-            <span class="label">Résultat clé</span>
+            <span class="label">Lemme</span>
+            <p>Si \(X \sim \mathcal{N}(m, s^2)\) et \(a \in \mathbb{R}\), alors \(\E\big[e^{-aX}\big] = e^{-am +
+                a^2 s^2 / 2}\).</p>
+        </div>
+        <p><em>Démonstration.</em> On complète le carré dans l'exposant :</p>
+        \[
+        -a x - \frac{(x - m)^2}{2 s^2} = -\frac{\big(x - m + a s^2\big)^2}{2 s^2} - a m + \frac{a^2 s^2}{2}.
+        \]
+        <p>(Il suffit de développer le carré pour le vérifier.) Donc</p>
+        \[
+        \E\big[e^{-aX}\big] = \int_{-\infty}^{\infty} e^{-ax}\,\frac{e^{-(x-m)^2/(2s^2)}}{s\sqrt{2\pi}}\,\mathrm{d}x
+        = e^{-am + a^2 s^2/2} \underbrace{\int_{-\infty}^{\infty} \frac{e^{-(x - m + a s^2)^2/(2s^2)}}{s\sqrt{2\pi}}\,\mathrm{d}x}_{=\,1},
+        \]
+        <p>car la dernière intégrale est celle de la densité de \(\mathcal{N}(m - a s^2, s^2)\). \(\square\)</p>
+
+        <p>Appliqué à la richesse finale :</p>
+        \[
+        \E[U(W)] = -\,\E\big[e^{-aW}\big] = -\exp\!\Big(-a\,\Big(m - \frac{a}{2}\,s^2\Big)\Big).
+        \]
+
+        <!-- 5 -->
+        <h2 id="pf-critere"><span class="num">5</span>Équivalent certain et critère moyenne-variance</h2>
+
+        <p>L'<strong>équivalent certain</strong> \(EC\) est la richesse certaine qui procure la même utilité que la
+            richesse risquée : \(U(EC) = \E[U(W)]\). D'après l'étape 4,</p>
+        \[
+        EC = m - \frac{a}{2}\,s^2 = W_0\,\Big(1 + \bw^\top \bmu - \frac{a W_0}{2}\; \bw^\top \bS\, \bw\Big).
+        \]
+        <p>Comme \(x \mapsto -e^{-ax}\) est strictement croissante, maximiser \(\E[U(W)]\) revient exactement à maximiser
+            \(EC\). En retirant la constante \(W_0\) et en divisant par \(W_0 > 0\), on obtient le problème
+            équivalent :</p>
+        <div class="result">
+            <span class="label">Problème d'optimisation</span>
             \[
             \begin{gathered}
-            \text{équivalent certain} \\[2pt]
-            = \text{richesse moyenne} - \frac{a}{2}\times\text{variance de la richesse}.
+            \max_{\bw \in \mathbb{R}^n}\; f(\bw) = \bw^\top \bmu - \frac{\lambda}{2}\; \bw^\top \bS\, \bw
+            \\[6pt]
+            \text{sous la contrainte } \bone^\top \bw = 1, \qquad \text{avec } \lambda = a W_0.
             \end{gathered}
             \]
         </div>
-        <p>Autrement dit, l'investisseur ne regarde que <strong>deux choses</strong> : ce qu'il obtient en moyenne, et à
-            quel point le résultat peut s'en écarter (la variance). Le risque lui coûte d'autant plus que \(a\) est
-            élevé.</p>
-        <p>Choisir le portefeuille qui le rend le plus satisfait revient donc à choisir celui qui a le plus grand
-            équivalent certain.</p>
-
-        <!-- 4 -->
-        <h2 id="note"><span class="num">4</span>La note d'un portefeuille</h2>
-
-        <p>Pour un portefeuille donné, on calcule :</p>
-        <ul class="steps">
-            <li>son <strong>rendement moyen</strong> : la moyenne des rendements des actions, pondérée par les poids ;</li>
-            <li>sa <strong>variance</strong> : elle dépend du risque de chaque action, mais aussi de la façon dont elles
-                bougent ensemble. Deux actions qui ne montent et ne descendent pas en même temps se compensent en
-                partie : c'est l'effet de diversification.</li>
-        </ul>
-        <p>En reprenant la formule de l'équivalent certain et en l'exprimant en pourcentage de la richesse de départ, on
-            obtient une <strong>note</strong> pour chaque portefeuille :</p>
-
-        <div class="result">
-            <span class="label">La note à maximiser</span>
-            \[
-            \text{note} = \text{rendement moyen} - \frac{\lambda}{2}\times\text{variance}.
-            \]
+        <p>Le paramètre \(\lambda = a W_0\) est l'aversion <strong>relative</strong> au risque,
+            \(-W\,U''(W)/U'(W)\), évaluée en \(W_0\). Il est sans dimension.</p>
+        <div class="note">
+            <span class="label">Pourquoi ce résultat est exact</span>
+            <p>Le critère « moyenne moins variance » n'est pas une approximation ici : il découle exactement de la
+                combinaison utilité CARA et rendements normaux. Avec une autre utilité ou d'autres lois, il ne serait
+                qu'une approximation au second ordre.</p>
         </div>
-        <p>Le meilleur portefeuille est celui qui obtient la meilleure note, en respectant la règle « 100 % investi ».
-            Le rendement rapporte des points, le risque en fait perdre.</p>
-
-        <!-- 5 -->
-        <h2 id="lambda"><span class="num">5</span>\(\lambda\), le curseur de prudence</h2>
-
-        <p>Le nombre \(\lambda\) vaut \(a \times W_0\) : l'aversion au risque multipliée par la richesse de départ. On
-            peut le voir comme un <strong>curseur de prudence</strong> :</p>
-        <ul class="steps">
-            <li>\(\lambda\) <strong>petit</strong> : le risque coûte peu de points, l'investisseur va chercher du
-                rendement ;</li>
-            <li>\(\lambda\) <strong>grand</strong> : le risque coûte cher, l'investisseur cherche avant tout la
-                stabilité.</li>
-        </ul>
-        <p>Deux investisseurs face aux mêmes actions peuvent donc faire des choix différents. Ni l'un ni l'autre n'a
-            tort : ils n'ont simplement pas le même rapport au risque.</p>
 
         <!-- 6 -->
-        <h2 id="solution"><span class="num">6</span>La solution</h2>
+        <h2 id="pf-lagrange"><span class="num">6</span>Résolution par le lagrangien</h2>
 
-        <p>Trouver les poids qui donnent la meilleure note est un problème d'optimisation classique. On le résout avec la
-            méthode de Lagrange, qui permet de tenir compte de la règle « 100 % investi ». Le résultat est une formule
-            exacte :</p>
+        <h3>Existence et unicité</h3>
+        <p>Le gradient et la hessienne de \(f\) sont</p>
+        \[
+        \nabla f(\bw) = \bmu - \lambda\, \bS\, \bw, \qquad \nabla^2 f(\bw) = -\lambda\, \bS.
+        \]
+        <p>Comme \(\lambda > 0\) et \(\bS\) est définie positive, la hessienne est définie négative : \(f\) est
+            strictement concave. L'ensemble des \(\bw\) qui vérifient \(\bone^\top \bw = 1\) est un hyperplan affine,
+            donc convexe. Les conditions du premier ordre de Lagrange sont alors nécessaires et suffisantes, et le
+            maximum est unique.</p>
+
+        <h3>Conditions du premier ordre</h3>
+        <p>Avec un multiplicateur \(\gamma\) pour la contrainte :</p>
+        \[
+        \begin{gathered}
+        \mathcal{L}(\bw, \gamma) = \bw^\top \bmu - \frac{\lambda}{2}\; \bw^\top \bS\, \bw - \gamma\,\big(\bone^\top \bw - 1\big),
+        \\[6pt]
+        \nabla_{\bw} \mathcal{L} = \bmu - \lambda\, \bS\, \bw - \gamma\, \bone = \mathbf{0}.
+        \end{gathered}
+        \]
+        <p>D'où</p>
+        \[
+        \bw = \frac{1}{\lambda}\, \bS^{-1}\big(\bmu - \gamma\, \bone\big).
+        \]
+
+        <h3>Le multiplicateur</h3>
+        <p>On introduit les trois scalaires</p>
+        \[
+        A = \bone^\top \bS^{-1} \bone, \qquad B = \bone^\top \bS^{-1} \bmu, \qquad C = \bmu^\top \bS^{-1} \bmu.
+        \]
+        <p>\(\bS^{-1}\) est définie positive, donc \(A > 0\). La contrainte \(\bone^\top \bw = 1\) donne</p>
+        \[
+        \frac{1}{\lambda}\,\big(B - \gamma A\big) = 1
+        \quad\Longrightarrow\quad
+        \gamma = \frac{B - \lambda}{A}.
+        \]
+
+        <h3>On remplace</h3>
+        \[
+        \bw^* = \frac{1}{\lambda}\, \bS^{-1} \bmu - \frac{B - \lambda}{\lambda A}\, \bS^{-1} \bone
+        = \frac{\bS^{-1} \bone}{A} + \frac{1}{\lambda}\Big(\bS^{-1} \bmu - \frac{B}{A}\, \bS^{-1} \bone\Big).
+        \]
+
+        <!-- 7 -->
+        <h2 id="pf-solution"><span class="num">7</span>La solution</h2>
 
         <div class="result">
             <span class="label">Portefeuille optimal</span>
             \[
-            \bw^*(\lambda) = \underbrace{\bw_{\text{min}}}_{\text{socle prudent}}
-            \;+\; \frac{1}{\lambda}\times\underbrace{\bz}_{\text{pari sur le rendement}}.
-            \]
-        </div>
-
-        <p>La formule se lit en deux morceaux.</p>
-
-        <h3>Le socle prudent</h3>
-        <p>\(\bw_{\text{min}}\) est le portefeuille <strong>le moins risqué possible</strong> qu'on puisse construire avec
-            ces actions. Il ne dépend que des risques et des liens entre les actions, pas de leurs rendements
-            attendus. C'est ce que choisirait un investisseur extrêmement prudent.</p>
-
-        <h3>Le pari sur le rendement</h3>
-        <p>\(\bz\) est un ajustement qui <strong>achète les actions plus rentables et vend les moins rentables</strong>,
-            pour le même montant. Il ne change donc pas le total investi, qui reste à 100 %.</p>
-
-        <h3>Le dosage</h3>
-        <p>Le pari est multiplié par \(\frac{1}{\lambda}\). Plus l'investisseur est prudent, plus ce facteur est petit
-            et plus il reste proche du socle. Moins il est prudent, plus il s'en éloigne pour aller chercher du
-            rendement.</p>
-
-        <div class="note">
-            <span class="label">Pour les curieux</span>
-            <p>Avec \(\bmu\) le vecteur des rendements moyens, \(\bS\) la matrice de variance-covariance et \(\bone\) un
-                vecteur de uns :</p>
-            \[
             \begin{gathered}
-            \bw_{\text{min}} = \frac{\bS^{-1}\bone}{\bone^\top\bS^{-1}\bone},
-            \\[6pt]
-            \bz = \bS^{-1}\Big(\bmu - \frac{\bone^\top\bS^{-1}\bmu}{\bone^\top\bS^{-1}\bone}\,\bone\Big).
+            \bw^*(\lambda) = \bw_{\text{min}} + \frac{1}{\lambda}\, \bz,
+            \\[8pt]
+            \bw_{\text{min}} = \frac{\bS^{-1} \bone}{\bone^\top \bS^{-1} \bone},
+            \qquad
+            \bz = \bS^{-1}\Big(\bmu - \frac{B}{A}\, \bone\Big).
             \end{gathered}
             \]
         </div>
+        <p>Le portefeuille optimal est la somme d'un portefeuille fixe, \(\bw_{\text{min}}\), et d'une position
+            \(\bz\) dosée par \(1/\lambda\). Ni \(\bw_{\text{min}}\) ni \(\bz\) ne dépendent de l'investisseur : seule
+            son aversion au risque fixe le dosage.</p>
 
-        <!-- 7 -->
-        <h2 id="exemple"><span class="num">7</span>Exemple : deux actions</h2>
+        <!-- 8 -->
+        <h2 id="pf-proprietes"><span class="num">8</span>Propriétés de la solution</h2>
 
-        <p>Prenons deux actions :</p>
-        <ul class="steps">
-            <li><strong>Action 1</strong>, plutôt calme : rendement moyen 6 % par an, volatilité 15 % ;</li>
-            <li><strong>Action 2</strong>, plus dynamique : rendement moyen 10 % par an, volatilité 25 % ;</li>
-            <li>une corrélation de 0,3 entre les deux : elles bougent un peu ensemble, mais pas trop.</li>
-        </ul>
-        <p>Le calcul donne :</p>
-        <ul class="steps">
-            <li>le <strong>socle prudent</strong> : 82 % dans l'action 1 et 18 % dans l'action 2 ;</li>
-            <li>le <strong>pari sur le rendement</strong> : − 64 % sur l'action 1 et + 64 % sur l'action 2.</li>
-        </ul>
+        <h3>\(\bw_{\text{min}}\) est le portefeuille de variance minimale</h3>
+        <p>Le problème \(\min_{\bw}\, \bw^\top \bS\, \bw\) sous \(\bone^\top \bw = 1\) a pour condition du premier ordre
+            \(2\,\bS\,\bw = \gamma'\,\bone\), donc \(\bw \propto \bS^{-1} \bone\), et la contrainte impose
+            \(\bw = \bS^{-1} \bone / A = \bw_{\text{min}}\). C'est aussi la limite de \(\bw^*(\lambda)\) quand
+            \(\lambda \to \infty\). Ses moments sont</p>
         \[
-        \text{Action 1} : 82\% - \frac{64\%}{\lambda},
-        \qquad
-        \text{Action 2} : 18\% + \frac{64\%}{\lambda}.
+        \bmu^\top \bw_{\text{min}} = \frac{B}{A}, \qquad \bw_{\text{min}}^\top \bS\, \bw_{\text{min}} = \frac{1}{A}.
         \]
-        <p>Déplacez le curseur pour voir comment le portefeuille change avec la prudence :</p>
+
+        <h3>\(\bz\) est une position autofinancée, non corrélée à \(\bw_{\text{min}}\)</h3>
+        \[
+        \bone^\top \bz = B - \frac{B}{A}\,A = 0,
+        \qquad
+        \bw_{\text{min}}^\top \bS\, \bz = \frac{\bone^\top \bz}{A} = 0.
+        \]
+        <p>\(\bz\) achète certains actifs et en vend d'autres pour le même montant : il ne change pas le total investi.
+            Ses moments valent, avec \(D = AC - B^2\),</p>
+        \[
+        \bmu^\top \bz = C - \frac{B^2}{A} = \frac{D}{A}, \qquad \bz^\top \bS\, \bz = C - \frac{B^2}{A} = \frac{D}{A}.
+        \]
+        <div class="note">
+            <span class="label">Signe de \(D\)</span>
+            <p>Avec le produit scalaire \(\langle \mathbf{x}, \mathbf{y} \rangle = \mathbf{x}^\top \bS^{-1} \mathbf{y}\),
+                l'inégalité de Cauchy-Schwarz donne \(B^2 = \langle \bone, \bmu \rangle^2 \le \langle \bone, \bone
+                \rangle\,\langle \bmu, \bmu \rangle = AC\), donc \(D \ge 0\). L'égalité n'a lieu que si \(\bmu\) est
+                proportionnel à \(\bone\), c'est-à-dire si tous les actifs ont la même espérance de rendement. Dans ce
+                cas \(\bz = \mathbf{0}\) et tout investisseur détient \(\bw_{\text{min}}\).</p>
+        </div>
+
+        <h3>Rendement et risque du portefeuille optimal</h3>
+        <p>Grâce à l'absence de corrélation entre \(\bw_{\text{min}}\) et \(\bz\), les variances s'additionnent :</p>
+        \[
+        \mu_p(\lambda) = \frac{B}{A} + \frac{D}{\lambda A}, \qquad \sigma_p^2(\lambda) = \frac{1}{A} + \frac{D}{\lambda^2 A}.
+        \]
+
+        <h3>La frontière efficiente</h3>
+        <p>En éliminant \(1/\lambda = A\,(\mu_p - B/A)/D\) entre ces deux relations :</p>
+        \[
+        \sigma_p^2 = \frac{1}{A} + \frac{A}{D}\,\Big(\mu_p - \frac{B}{A}\Big)^2.
+        \]
+        <p>C'est l'équation d'une hyperbole dans le plan \((\sigma_p, \mu_p)\) : la frontière des portefeuilles de
+            variance minimale. Comme \(\lambda > 0\), on a \(\mu_p > B/A\) : les portefeuilles optimaux décrivent sa
+            branche supérieure, la <strong>frontière efficiente</strong>. Chaque investisseur s'y place selon son
+            \(\lambda\).</p>
+
+        <h3>Séparation en deux fonds</h3>
+        <p>Tous les investisseurs CARA face aux mêmes \(\bmu\) et \(\bS\) détiennent une combinaison des deux mêmes
+            portefeuilles, \(\bw_{\text{min}}\) et \(\bz\). Ils ne diffèrent que par le poids \(1/\lambda\) accordé à
+            \(\bz\).</p>
+
+        <!-- 9 -->
+        <h2 id="pf-exemple"><span class="num">9</span>Exemple à deux actifs</h2>
+
+        <p>Prenons \(\mu_1 = 6\,\%\), \(\sigma_1 = 15\,\%\), \(\mu_2 = 10\,\%\), \(\sigma_2 = 25\,\%\) et une
+            corrélation \(\rho = 0{,}3\) :</p>
+        \[
+        \bmu = \begin{pmatrix} 0{,}06 \\ 0{,}10 \end{pmatrix}, \qquad
+        \bS = \begin{pmatrix} 0{,}0225 & 0{,}01125 \\ 0{,}01125 & 0{,}0625 \end{pmatrix}.
+        \]
+        <p>Le calcul donne \(A \approx 48{,}84\), \(B \approx 3{,}282\), \(C \approx 0{,}2462\), \(D \approx 1{,}250\),
+            et exactement</p>
+        \[
+        \bw_{\text{min}} = \begin{pmatrix} 0{,}82 \\ 0{,}18 \end{pmatrix}, \qquad
+        \bz = \begin{pmatrix} -0{,}64 \\ 0{,}64 \end{pmatrix},
+        \qquad\text{donc}\qquad
+        \bw^*(\lambda) = \begin{pmatrix} 0{,}82 - 0{,}64/\lambda \\ 0{,}18 + 0{,}64/\lambda \end{pmatrix}.
+        \]
+        <p>Le portefeuille de variance minimale a un rendement espéré \(B/A = 6{,}72\,\%\) et une volatilité
+            \(1/\sqrt{A} = 14{,}31\,\%\), inférieure à celle de l'actif 1 seul (15 %) : c'est l'effet de
+            diversification.</p>
 
         <div class="slider-box">
-            <label for="lam">Prudence \(\lambda\) = <span class="lam" id="lamval">2</span></label>
+            <label for="lam">Aversion au risque \(\lambda\) = <span class="lam" id="lamval">2</span></label>
             <input type="range" id="lam" min="0" max="100" value="18" step="1">
-            <div class="scale"><span>audacieux (λ = 1)</span><span>très prudent (λ = 50)</span></div>
+            <div class="scale"><span>λ = 1</span><span>λ = 50</span></div>
             <div class="bar">
-                <div class="a1" id="b1">Action 1</div>
-                <div class="a2" id="b2">Action 2</div>
+                <div class="a1" id="b1">Actif 1</div>
+                <div class="a2" id="b2">Actif 2</div>
             </div>
             <div class="stats">
-                <span>Action 1 : <b id="w1">50 %</b></span>
-                <span>Action 2 : <b id="w2">50 %</b></span>
-                <span>Rendement moyen : <b id="er">8,00 %</b></span>
-                <span>Volatilité : <b id="vol">16,39 %</b></span>
+                <span>\(w_1^*\) : <b id="w1">50 %</b></span>
+                <span>\(w_2^*\) : <b id="w2">50 %</b></span>
+                <span>\(\mu_p\) : <b id="er">8,00 %</b></span>
+                <span>\(\sigma_p\) : <b id="vol">16,39 %</b></span>
+            </div>
+            <svg id="pf-frontier" viewBox="0 0 720 360" role="img" aria-label="Frontière efficiente et portefeuille optimal" xmlns="http://www.w3.org/2000/svg"></svg>
+            <div class="legend">
+                <span><i class="sw sw-med"></i>Frontière efficiente</span>
+                <span><i class="sw sw-path"></i>Branche inefficiente</span>
+                <span><i class="sw pf-dot"></i>Portefeuille optimal</span>
             </div>
         </div>
 
@@ -615,34 +705,32 @@
             <thead>
                 <tr>
                     <th>\(\lambda\)</th>
-                    <th>Action 1</th>
-                    <th>Action 2</th>
-                    <th>Rendement</th>
-                    <th>Volatilité</th>
+                    <th>\(w_1^*\)</th>
+                    <th>\(w_2^*\)</th>
+                    <th>\(\mu_p\)</th>
+                    <th>\(\sigma_p\)</th>
                 </tr>
             </thead>
             <tbody>
                 <tr><td>1</td><td>18 %</td><td>82 %</td><td>9,28 %</td><td>21,47 %</td></tr>
                 <tr><td>2</td><td>50 %</td><td>50 %</td><td>8,00 %</td><td>16,39 %</td></tr>
-                <tr><td>5</td><td>69 %</td><td>31 %</td><td>7,23 %</td><td>14,66 %</td></tr>
-                <tr><td>10</td><td>76 %</td><td>24 %</td><td>6,98 %</td><td>14,40 %</td></tr>
-                <tr><td>très grand</td><td>82 %</td><td>18 %</td><td>6,72 %</td><td>14,31 %</td></tr>
+                <tr><td>5</td><td>69,2 %</td><td>30,8 %</td><td>7,23 %</td><td>14,66 %</td></tr>
+                <tr><td>10</td><td>75,6 %</td><td>24,4 %</td><td>6,98 %</td><td>14,40 %</td></tr>
+                <tr><td>\(\lambda \to \infty\)</td><td>82 %</td><td>18 %</td><td>6,72 %</td><td>14,31 %</td></tr>
             </tbody>
         </table>
 
-        <p>Un détail frappant : le portefeuille le plus prudent (14,31 % de volatilité) est <strong>moins risqué que
-                l'action 1 seule</strong> (15 %). En ajoutant un peu de l'action 2, pourtant plus risquée, on réduit le
-            risque total. C'est la diversification à l'œuvre.</p>
-
-        <!-- 8 -->
-        <h2 id="retenir"><span class="num">8</span>À retenir</h2>
+        <!-- 10 -->
+        <h2 id="pf-retenir"><span class="num">10</span>À retenir</h2>
         <ul class="steps">
-            <li>On part d'une fonction qui mesure la satisfaction et qui traduit le fait de ne pas aimer le risque.</li>
-            <li>Sous deux hypothèses (utilité CARA et rendements en cloche), satisfaire l'investisseur revient
-                exactement à maximiser <em>rendement moyen − \(\frac{\lambda}{2}\) × variance</em>.</li>
-            <li>La solution combine toujours les deux mêmes ingrédients : le portefeuille le moins risqué possible, et un
-                pari sur les actions les plus rentables.</li>
-            <li>Seul le dosage \(\frac{1}{\lambda}\) change d'un investisseur à l'autre : c'est sa prudence qui décide.</li>
+            <li>Avec une utilité CARA et des rendements normaux, maximiser l'espérance d'utilité équivaut exactement à
+                maximiser \(\bw^\top \bmu - \frac{\lambda}{2}\, \bw^\top \bS\, \bw\), avec \(\lambda = a W_0\).</li>
+            <li>Le problème est strictement concave sous une contrainte affine : la solution donnée par le lagrangien est
+                l'unique optimum.</li>
+            <li>\(\bw^*(\lambda) = \bw_{\text{min}} + \frac{1}{\lambda}\,\bz\) : le portefeuille de variance minimale plus
+                une position autofinancée, non corrélée, dosée par \(1/\lambda\).</li>
+            <li>Quand \(\lambda\) varie, le portefeuille optimal parcourt la frontière efficiente,
+                \(\sigma_p^2 = \frac{1}{A} + \frac{A}{D}\big(\mu_p - \frac{B}{A}\big)^2\).</li>
         </ul>
 
         <p class="back"><a href="#">← Tous les développements</a></p>
@@ -1287,29 +1375,87 @@
     </section>
 
     <script>
+        /* Two-asset example: w*(lambda) = w_min + z / lambda, computed from mu and Sigma,
+           with the efficient frontier sigma_p^2 = 1/A + (A/D)(mu_p - B/A)^2 and the chosen portfolio. */
         (function () {
+            var slider = document.getElementById('lam'), svg = document.getElementById('pf-frontier');
+            if (!slider) return;
             var mu = [0.06, 0.10], s1 = 0.15, s2 = 0.25, rho = 0.3;
-            var slider = document.getElementById('lam');
-            function lamFrom(v) { return Math.exp(Math.log(1) + (Math.log(50) - Math.log(1)) * v / 100); }
-            function pct(x, d) { return (x * 100).toFixed(d).replace('.', ',') + ' %'; }
+            var S11 = s1 * s1, S22 = s2 * s2, S12 = rho * s1 * s2, det = S11 * S22 - S12 * S12;
+            var I11 = S22 / det, I22 = S11 / det, I12 = -S12 / det;                 // Sigma^{-1}
+            var A = I11 + I22 + 2 * I12;
+            var B = (I11 + I12) * mu[0] + (I12 + I22) * mu[1];
+            var C = I11 * mu[0] * mu[0] + 2 * I12 * mu[0] * mu[1] + I22 * mu[1] * mu[1];
+            var D = A * C - B * B;
+            var wmin = [(I11 + I12) / A, (I12 + I22) / A];
+            var z = [I11 * mu[0] + I12 * mu[1] - B / A * (I11 + I12), I12 * mu[0] + I22 * mu[1] - B / A * (I12 + I22)];
+            function lamFrom(v) { return Math.exp(Math.log(50) * v / 100); }
+            function pct(x, d) { return (x * 100).toFixed(d).replace('-', '−').replace('.', ',') + ' %'; }
+            var NS = 'http://www.w3.org/2000/svg';
+            function el(name, attrs, parent) {
+                var e = document.createElementNS(NS, name);
+                for (var k in attrs) e.setAttribute(k, attrs[k]);
+                (parent || svg).appendChild(e); return e;
+            }
+            function frontier(muP, sP) {
+                if (!svg) return;
+                var cw = svg.getBoundingClientRect().width || svg.parentNode.getBoundingClientRect().width || 720, narrow = cw < 520;
+                var VW = narrow ? 400 : 720, VH = narrow ? 300 : 360, L = narrow ? 44 : 60, R = VW - 14, TOP = 14, BOT = VH - 52;
+                svg.setAttribute('viewBox', '0 0 ' + VW + ' ' + VH);
+                var x0 = 0.10, x1 = 0.30, y0 = 0.04, y1 = 0.12;
+                function X(v) { return L + (v - x0) / (x1 - x0) * (R - L); }
+                function Y(v) { return BOT - (v - y0) / (y1 - y0) * (BOT - TOP); }
+                while (svg.firstChild) svg.removeChild(svg.firstChild);
+                el('style', {}).textContent = 'text{font-family:"IBM Plex Sans",sans-serif;font-size:14px;fill:#6b7480}.lb{fill:#374054;font-weight:500}';
+                for (var gy = 0.04; gy <= 0.1201; gy += 0.02) {
+                    el('line', { x1: L, y1: Y(gy), x2: R, y2: Y(gy), stroke: '#eceae4' });
+                    el('text', { x: L - 8, y: Y(gy) + 5, 'text-anchor': 'end' }).textContent = Math.round(gy * 100) + ' %';
+                }
+                for (var gx = 0.10; gx <= 0.3001; gx += 0.05) {
+                    el('line', { x1: X(gx), y1: BOT, x2: X(gx), y2: BOT + 5, stroke: '#374054' });
+                    el('text', { x: X(gx), y: BOT + 22, 'text-anchor': gx > 0.29 ? 'end' : 'middle' }).textContent = Math.round(gx * 100) + ' %';
+                }
+                el('line', { x1: L, y1: BOT, x2: R, y2: BOT, stroke: '#374054', 'stroke-width': 1.2 });
+                el('text', { x: R, y: BOT + 42, 'text-anchor': 'end' }).textContent = 'volatilité σₚ';
+                el('text', { x: L, y: TOP + 2, 'text-anchor': 'start' }).textContent = '';
+                var cp = el('clipPath', { id: 'pf-clip' }, el('defs', {}));
+                el('rect', { x: L, y: TOP, width: R - L, height: BOT - TOP }, cp);
+                var g = el('g', { 'clip-path': 'url(#pf-clip)' });
+                var up = [], dn = [];
+                for (var i = 0; i <= 120; i++) {
+                    var m = B / A + (y1 - B / A) * i / 120, sd = Math.sqrt(1 / A + A / D * Math.pow(m - B / A, 2));
+                    up.push(X(sd).toFixed(1) + ',' + Y(m).toFixed(1));
+                    var m2 = B / A - (B / A - y0) * i / 120, sd2 = Math.sqrt(1 / A + A / D * Math.pow(m2 - B / A, 2));
+                    dn.push(X(sd2).toFixed(1) + ',' + Y(m2).toFixed(1));
+                }
+                el('polyline', { points: dn.join(' '), fill: 'none', stroke: '#6f7a90', 'stroke-width': 1.6, 'stroke-dasharray': '5 5' }, g);
+                el('polyline', { points: up.join(' '), fill: 'none', stroke: '#1d2230', 'stroke-width': 2.6 }, g);
+                [[s1, mu[0], 'Actif 1'], [s2, mu[1], 'Actif 2'], [1 / Math.sqrt(A), B / A, 'wₘᵢₙ']].forEach(function (p, k) {
+                    el('circle', { cx: X(p[0]), cy: Y(p[1]), r: 4.5, fill: k < 2 ? '#374054' : '#fff', stroke: '#374054', 'stroke-width': 2 });
+                    el('text', { x: X(p[0]) + (k === 2 ? -10 : 9), y: Y(p[1]) + 5, 'text-anchor': k === 2 ? 'end' : 'start', 'class': 'lb' }).textContent = p[2];
+                });
+                el('circle', { cx: X(sP), cy: Y(muP), r: 7, fill: '#F0B85A', stroke: '#1d2230', 'stroke-width': 2 });
+            }
             function update() {
                 var l = lamFrom(+slider.value);
                 l = l < 10 ? Math.round(l * 10) / 10 : Math.round(l);
-                var w1 = 0.82 - 0.64 / l, w2 = 1 - w1;
-                var er = w1 * mu[0] + w2 * mu[1];
-                var v = w1 * w1 * s1 * s1 + w2 * w2 * s2 * s2 + 2 * w1 * w2 * rho * s1 * s2;
+                var w1 = wmin[0] + z[0] / l, w2 = wmin[1] + z[1] / l;
+                var er = B / A + D / (l * A), v = 1 / A + D / (l * l * A);
                 document.getElementById('lamval').textContent = (l < 10 ? l.toFixed(1) : l.toFixed(0)).replace('.', ',');
                 var p1 = Math.max(0, Math.min(1, w1)), p2 = Math.max(0, Math.min(1, w2));
                 document.getElementById('b1').style.width = (p1 * 100) + '%';
                 document.getElementById('b2').style.width = (p2 * 100) + '%';
-                document.getElementById('b1').textContent = p1 > 0.12 ? 'Action 1' : '';
-                document.getElementById('b2').textContent = p2 > 0.12 ? 'Action 2' : '';
-                document.getElementById('w1').textContent = pct(w1, 0);
-                document.getElementById('w2').textContent = pct(w2, 0);
+                document.getElementById('b1').textContent = p1 > 0.12 ? 'Actif 1' : '';
+                document.getElementById('b2').textContent = p2 > 0.12 ? 'Actif 2' : '';
+                document.getElementById('w1').textContent = pct(w1, 1);
+                document.getElementById('w2').textContent = pct(w2, 1);
                 document.getElementById('er').textContent = pct(er, 2);
                 document.getElementById('vol').textContent = pct(Math.sqrt(v), 2);
+                frontier(er, Math.sqrt(v));
             }
             slider.addEventListener('input', update);
+            window.__pfDraw = update;
+            var rz; window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(update, 150); });
             update();
         })();
     </script>
@@ -1358,6 +1504,7 @@
                 typeset(view);
                 if (view.id === 'mouvement-brownien-geometrique' && window.__gbmDraw) window.__gbmDraw();
                 if (view.id === 'black-scholes' && window.__bsDraw) window.__bsDraw();
+                if (view.id === 'portefeuille-optimal' && window.__pfDraw) window.__pfDraw();
             }
             document.documentElement.classList.add('js');
             window.addEventListener('hashchange', route);
