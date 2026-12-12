@@ -330,27 +330,27 @@ function steps(m,p,rB,rL,c,b){
  const fq=q=>new Intl.NumberFormat('fr-CH',{maximumFractionDigits:4}).format(q);
  const un=q=>`${fq(q)} unité${q>=2?'s':''}`,mt=x=>nf(x*N);
  const fwd=(dir)=>`${dir} le forward : ${dir==='Vendre'?'livrer':'recevoir'} ${un(N)} à T à ${nf(F)} par unité, soit ${mt(F)}`;
- const x=G(p.u,T);
+ const x=G(p.u,T),pl=N>=2,ces=pl?`ces ${un(N)}`:'cette unité',les=pl?`les ${un(N)}`:'l\'unité',pr=pl?'les':'la';
  if(m==='cc'){const A=S*(1+c)*x;
   add(0,`Acheter ${un(N*x)} au comptant à ${nf(S*(1+c))} par unité${cc}`,-A);
   add(0,`Emprunter ${mt(A)} à ${RB} jusqu'à T`,A);
   add(0,fwd('Vendre'),0);
   add(-1,`Le stockage proportionnel (taux u) consomme ${un(N*(x-1))} : il reste ${un(N)} à T`,null);
-  add(T,`Livrer les ${un(N)} et encaisser ${mt(F)}`,F);
+  add(T,`Livrer ${les} et encaisser ${mt(F)}`,F);
   add(T,`Rembourser l'emprunt avec intérêts : ${mt(A)} × ${nf(G(rB,T),6)}`,-A*G(rB,T));
  }else if(!p.stk){const A=S*(1-c);
   add(0,`Emprunter ${un(N)} de la marchandise auprès d'un prêteur (à restituer à T)`,0);
-  add(0,`Vendre ces ${un(N)} au comptant à ${nf(S*(1-c))} par unité (vente à découvert : aucun stockage payé ni économisé)${cc}`,A);
+  add(0,`Vendre ${ces} au comptant à ${nf(S*(1-c))} par unité (vente à découvert : aucun stockage payé ni économisé)${cc}`,A);
   add(0,`Prêter ${mt(A)} à ${RL} jusqu'à T`,-A);
   add(0,fwd('Acheter'),0);
   add(T,`Récupérer le prêt avec intérêts : ${mt(A)} × ${nf(G(rL,T),6)}`,A*G(rL,T));
-  add(T,`Payer ${mt(F)}, recevoir les ${un(N)} et les restituer au prêteur`,-F);
+  add(T,`Payer ${mt(F)}, recevoir ${les} et ${pr} restituer au prêteur`,-F);
  }else{const A=S*(1-c)*x;
   add(0,`Vendre ${un(N*x)} du stock à ${nf(S*(1-c))} par unité (soit ${un(N)} à T, net du stockage)${cc}`,A);
   add(0,`Prêter ${mt(A)} à ${RL} jusqu'à T`,-A);
   add(0,fwd('Acheter'),0);
   add(T,`Récupérer le prêt avec intérêts : ${mt(A)} × ${nf(G(rL,T),6)}`,A*G(rL,T));
-  add(T,`Payer ${mt(F)}, recevoir les ${un(N)} et reconstituer le stock`,-F);
+  add(T,`Payer ${mt(F)}, recevoir ${les} et reconstituer le stock`,-F);
  }
  return R;
 }
