@@ -4,8 +4,8 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Comment répartir son argent entre plusieurs placements risqués ? — Cédric Masset</title>
-    <meta name="description" content="Version vulgarisée : de la fonction d'utilité au portefeuille optimal d'actifs risqués, selon le degré de prudence λ.">
+    <title>Développements mathématiques — Cédric Masset</title>
+    <meta name="description" content="Développements de finance pas à pas : portefeuille optimal d'actifs risqués selon la prudence λ, et mouvement brownien géométrique résolu avec le lemme d'Itô.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
@@ -31,7 +31,18 @@
                     Var: '\\operatorname{Var}'
                 }
             },
-            chtml: { scale: 1.02 }
+            chtml: { scale: 1.02 },
+            // Views are typeset one at a time when first shown (see the script at the end of the page).
+            startup: {
+                typeset: false,
+                ready: function () {
+                    MathJax.startup.defaultReady();
+                    MathJax.startup.promise.then(function () {
+                        window.__mjReady = true;
+                        if (window.__typesetCurrent) window.__typesetCurrent();
+                    });
+                }
+            }
         };
     </script>
     <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
@@ -243,17 +254,107 @@
         .bar .a1 { background: var(--slate); }
         .bar .a2 { background: var(--gold); }
 
-        .stats { display: flex; gap: 24px; flex-wrap: wrap; font-size: 15px; margin-top: 10px; }
+        .stats { display: flex; gap: 6px 24px; flex-wrap: wrap; font-size: 15px; margin-top: 10px; }
         .stats b { color: var(--slate); }
         .hint { font-size: 13px; color: var(--muted); margin-top: 8px; }
+        /* Views: with JavaScript, only the view named in the address is shown; without it, all are. */
+        html.js .view { display: none; }
+        html.js .view.on { display: block; }
+        .crumb-sep { color: #6b7480; margin: 0 10px; font-family: 'IBM Plex Sans', sans-serif; font-size: 13px; }
+        .back { font-family: 'IBM Plex Sans', sans-serif; font-size: 15px; margin-top: 48px; }
+        .back a { color: var(--slate); text-decoration: none; }
+        .back a:hover { color: var(--gold); }
+
+        /* Hub: one clickable thumbnail per development */
+        .intro { font-size: 1.02em; color: var(--muted); margin: 0 0 30px; }
+        .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 26px; }
+        .card {
+            display: flex; flex-direction: column; background: #fff; border: 1px solid var(--rule);
+            color: inherit; text-decoration: none; transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+        }
+        .card:hover, .card:focus-visible { transform: translateY(-3px); box-shadow: 0 10px 26px rgba(16, 19, 27, .12); border-color: #d3cfc5; outline: none; }
+        .card svg { display: block; width: 100%; height: auto; border-bottom: 3px solid var(--gold); }
+        .card-body { padding: 18px 22px 20px; display: flex; flex-direction: column; flex: 1; }
+        .card .tag {
+            font-family: 'IBM Plex Sans', sans-serif; font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase;
+            color: var(--gold); font-weight: 600;
+        }
+        .card h2 { border: 0; margin: 6px 0 8px; padding: 0; font-size: 1.2em; line-height: 1.3; }
+        .card p { margin: 0 0 16px; font-size: .95em; line-height: 1.6; color: #3b4150; }
+        .card .more { margin-top: auto; font-family: 'IBM Plex Sans', sans-serif; font-size: 14px; font-weight: 500; color: var(--slate); }
+        .card:hover .more { color: var(--gold); }
+
+        /* Geometric Brownian motion simulation */
+        .sim-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 32px; margin-bottom: 8px; }
+        .sim svg { width: 100%; height: auto; display: block; margin-top: 6px; }
+        .legend { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 14px; color: var(--muted); margin: 8px 0 4px; }
+        .legend .sw { display: inline-block; width: 22px; height: 0; vertical-align: middle; margin-right: 8px; }
+        .sw-path { border-top: 1.5px solid rgba(111, 122, 144, .7); }
+        .sw-mean { border-top: 2.6px dashed var(--gold); }
+        .sw-med { border-top: 2.6px solid var(--ink); }
+        .sw-band { height: 12px !important; background: rgba(240, 184, 90, .3); }
+        .sim-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin: 12px 0 6px; }
+        .sim-actions button {
+            font-family: 'IBM Plex Sans', sans-serif; font-size: 14px; color: var(--slate); background: #fff;
+            border: 1.5px solid var(--slate); border-radius: 20px; padding: 6px 16px; cursor: pointer;
+            transition: background-color .2s ease, color .2s ease;
+        }
+        .sim-actions button:hover, .sim-actions button:focus-visible { background: var(--slate); color: #fff; }
+        .sim-actions .chk { font-weight: 400; font-size: 14px; color: var(--ink); cursor: pointer; }
+        .sim-actions .chk input { accent-color: var(--gold); margin-right: 6px; }
+        @media (max-width: 600px) {
+            .cards { grid-template-columns: 1fr; }
+            .sim-controls { grid-template-columns: 1fr; }
+            .slider-box { padding: 16px 14px; }
+        }
     </style>
 </head>
 
 <body>
 
+    <section class="view" id="developpements" data-title="Développements mathématiques — Cédric Masset">
+
     <div class="top">
         <div class="top-inner">
             <a class="home" href="/">Cédric Masset</a>
+            <h1>Développements mathématiques</h1>
+            <p>Des résultats de finance démontrés pas à pas, de la version la plus intuitive à la plus technique.</p>
+        </div>
+    </div>
+
+    <main>
+        <div class="cards">
+            <a class="card" href="#portefeuille-optimal">
+                <svg viewBox="0 0 320 160" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><rect width="320" height="160" fill="#10131b"/><g stroke="#3a4256" stroke-width="1"><line x1="34" y1="52" x2="300" y2="52"/><line x1="34" y1="82" x2="300" y2="82"/><line x1="34" y1="112" x2="300" y2="112"/></g><line x1="34" y1="132" x2="306" y2="132" stroke="#7d8698" stroke-width="1.2"/><line x1="34" y1="132" x2="34" y2="14" stroke="#7d8698" stroke-width="1.2"/><polyline points="34.0,132.0 37.3,127.0 40.6,122.3 44.0,117.7 47.3,113.4 50.6,109.2 54.0,105.2 57.3,101.4 60.6,97.8 63.9,94.3 67.2,91.0 70.6,87.8 73.9,84.8 77.2,81.9 80.5,79.1 83.9,76.5 87.2,74.0 90.5,71.5 93.8,69.2 97.2,67.0 100.5,64.9 103.8,62.9 107.2,60.9 110.5,59.1 113.8,57.3 117.1,55.6 120.5,54.0 123.8,52.5 127.1,51.0 130.4,49.6 133.8,48.2 137.1,46.9 140.4,45.7 143.7,44.5 147.1,43.4 150.4,42.3 153.7,41.3 157.0,40.3 160.3,39.4 163.7,38.5 167.0,37.6 170.3,36.8 173.7,36.0 177.0,35.2 180.3,34.5 183.6,33.8 186.9,33.2 190.3,32.6 193.6,32.0 196.9,31.4 200.2,30.8 203.6,30.3 206.9,29.8 210.2,29.3 213.6,28.9 216.9,28.4 220.2,28.0 223.5,27.6 226.8,27.2 230.2,26.9 233.5,26.5 236.8,26.2 240.2,25.9 243.5,25.6 246.8,25.3 250.1,25.0 253.4,24.7 256.8,24.5 260.1,24.2 263.4,24.0 266.8,23.8 270.1,23.5 273.4,23.3 276.7,23.1 280.1,23.0 283.4,22.8 286.7,22.6 290.0,22.4 293.3,22.3 296.7,22.1 300.0,22.0" fill="none" stroke="#F0B85A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <div class="card-body">
+                    <span class="tag">Version vulgarisée</span>
+                    <h2>Comment répartir son argent entre plusieurs placements risqués ?</h2>
+                    <p>De la fonction d'utilité CARA jusqu'à la formule du portefeuille optimal d'actifs risqués, selon le
+                        degré de prudence λ. Avec un curseur pour voir le portefeuille changer.</p>
+                    <span class="more">Lire le développement →</span>
+                </div>
+            </a>
+            <a class="card" href="#mouvement-brownien-geometrique">
+                <svg viewBox="0 0 320 160" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><rect width="320" height="160" fill="#10131b"/><polygon points="18.0,81.1 20.4,77.0 22.8,75.2 25.1,73.9 27.5,72.8 29.9,71.8 32.3,70.9 34.7,70.0 37.1,69.2 39.5,68.5 41.8,67.8 44.2,67.1 46.6,66.5 49.0,65.9 51.4,65.3 53.8,64.7 56.1,64.2 58.5,63.6 60.9,63.1 63.3,62.6 65.7,62.1 68.0,61.6 70.4,61.2 72.8,60.7 75.2,60.2 77.6,59.8 80.0,59.3 82.3,58.9 84.7,58.5 87.1,58.1 89.5,57.7 91.9,57.3 94.3,56.9 96.7,56.5 99.0,56.1 101.4,55.7 103.8,55.3 106.2,54.9 108.6,54.6 111.0,54.2 113.3,53.9 115.7,53.5 118.1,53.1 120.5,52.8 122.9,52.5 125.2,52.1 127.6,51.8 130.0,51.4 132.4,51.1 134.8,50.8 137.2,50.5 139.6,50.1 141.9,49.8 144.3,49.5 146.7,49.2 149.1,48.9 151.5,48.6 153.8,48.3 156.2,48.0 158.6,47.7 161.0,47.4 163.4,47.1 165.8,46.8 168.2,46.5 170.5,46.2 172.9,45.9 175.3,45.6 177.7,45.3 180.1,45.0 182.4,44.8 184.8,44.5 187.2,44.2 189.6,43.9 192.0,43.6 194.4,43.4 196.8,43.1 199.1,42.8 201.5,42.6 203.9,42.3 206.3,42.0 208.7,41.8 211.1,41.5 213.4,41.2 215.8,41.0 218.2,40.7 220.6,40.5 223.0,40.2 225.3,40.0 227.7,39.7 230.1,39.5 232.5,39.2 234.9,39.0 237.3,38.7 239.7,38.5 242.0,38.2 244.4,38.0 246.8,37.7 249.2,37.5 251.6,37.2 253.9,37.0 256.3,36.8 258.7,36.5 261.1,36.3 263.5,36.1 265.9,35.8 268.2,35.6 270.6,35.4 273.0,35.1 275.4,34.9 277.8,34.7 280.2,34.4 282.6,34.2 284.9,34.0 287.3,33.7 289.7,33.5 292.1,33.3 294.5,33.1 296.9,32.8 299.2,32.6 301.6,32.4 304.0,32.2 304.0,121.7 301.6,121.5 299.2,121.4 296.9,121.2 294.5,121.1 292.1,120.9 289.7,120.8 287.3,120.6 284.9,120.4 282.6,120.3 280.2,120.1 277.8,120.0 275.4,119.8 273.0,119.6 270.6,119.5 268.2,119.3 265.9,119.1 263.5,119.0 261.1,118.8 258.7,118.6 256.3,118.5 253.9,118.3 251.6,118.1 249.2,118.0 246.8,117.8 244.4,117.6 242.0,117.4 239.7,117.3 237.3,117.1 234.9,116.9 232.5,116.7 230.1,116.5 227.7,116.4 225.3,116.2 223.0,116.0 220.6,115.8 218.2,115.6 215.8,115.4 213.4,115.2 211.1,115.0 208.7,114.8 206.3,114.7 203.9,114.5 201.5,114.3 199.1,114.1 196.8,113.9 194.4,113.7 192.0,113.5 189.6,113.2 187.2,113.0 184.8,112.8 182.4,112.6 180.1,112.4 177.7,112.2 175.3,112.0 172.9,111.8 170.5,111.5 168.2,111.3 165.8,111.1 163.4,110.9 161.0,110.6 158.6,110.4 156.2,110.2 153.8,109.9 151.5,109.7 149.1,109.5 146.7,109.2 144.3,109.0 141.9,108.7 139.6,108.5 137.2,108.2 134.8,108.0 132.4,107.7 130.0,107.5 127.6,107.2 125.2,106.9 122.9,106.7 120.5,106.4 118.1,106.1 115.7,105.8 113.3,105.5 111.0,105.2 108.6,104.9 106.2,104.6 103.8,104.3 101.4,104.0 99.0,103.7 96.7,103.4 94.3,103.1 91.9,102.7 89.5,102.4 87.1,102.1 84.7,101.7 82.3,101.4 80.0,101.0 77.6,100.6 75.2,100.3 72.8,99.9 70.4,99.5 68.0,99.1 65.7,98.7 63.3,98.2 60.9,97.8 58.5,97.3 56.1,96.9 53.8,96.4 51.4,95.9 49.0,95.4 46.6,94.8 44.2,94.2 41.8,93.6 39.5,93.0 37.1,92.4 34.7,91.6 32.3,90.9 29.9,90.0 27.5,89.1 25.1,88.0 22.8,86.8 20.4,85.1 18.0,81.1" fill="#F0B85A" fill-opacity="0.12"/><polyline points="18.0,81.1 20.4,81.7 22.8,80.4 25.1,80.9 27.5,81.6 29.9,83.9 32.3,84.4 34.7,81.6 37.1,80.5 39.5,77.9 41.8,77.3 44.2,76.3 46.6,75.8 49.0,79.9 51.4,77.7 53.8,76.4 56.1,75.1 58.5,79.3 60.9,83.6 63.3,85.8 65.7,86.9 68.0,86.1 70.4,86.2 72.8,84.9 75.2,86.4 77.6,85.6 80.0,84.6 82.4,86.2 84.7,81.9 87.1,80.5 89.5,77.5 91.9,79.0 94.3,80.8 96.7,81.6 99.0,81.8 101.4,80.2 103.8,79.6 106.2,80.7 108.6,83.0 111.0,84.3 113.3,81.2 115.7,83.2 118.1,82.5 120.5,81.4 122.9,85.1 125.2,84.9 127.6,81.7 130.0,86.6 132.4,87.4 134.8,87.6 137.2,89.6 139.6,88.4 141.9,88.5 144.3,92.1 146.7,90.0 149.1,88.3 151.5,85.9 153.8,82.3 156.2,81.4 158.6,81.0 161.0,84.2 163.4,82.7 165.8,84.1 168.2,85.2 170.5,88.3 172.9,90.7 175.3,92.0 177.7,88.8 180.1,93.8 182.4,97.4 184.8,96.7 187.2,93.1 189.6,91.6 192.0,96.3 194.4,102.5 196.8,101.6 199.1,103.4 201.5,106.2 203.9,103.7 206.3,100.9 208.7,100.5 211.1,99.9 213.4,98.7 215.8,94.7 218.2,93.2 220.6,91.9 223.0,90.5 225.3,94.3 227.7,91.1 230.1,88.7 232.5,87.3 234.9,92.2 237.3,93.8 239.7,91.6 242.0,96.1 244.4,96.5 246.8,93.9 249.2,97.2 251.6,93.1 253.9,91.7 256.3,92.1 258.7,91.2 261.1,89.6 263.5,89.2 265.9,86.4 268.2,88.0 270.6,89.0 273.0,86.3 275.4,86.2 277.8,88.4 280.2,86.0 282.6,82.3 284.9,83.4 287.3,86.8 289.7,87.1 292.1,87.4 294.5,88.1 296.8,84.6 299.2,87.1 301.6,84.0 304.0,87.1" fill="none" stroke="#9aa3b5" stroke-opacity="0.55" stroke-width="1.3" stroke-linejoin="round"/><polyline points="18.0,81.1 20.4,83.0 22.8,81.4 25.1,78.6 27.5,76.4 29.9,75.5 32.3,75.1 34.7,74.7 37.1,73.2 39.5,73.6 41.8,72.9 44.2,71.5 46.6,71.4 49.0,69.5 51.4,68.0 53.8,63.0 56.1,62.2 58.5,63.2 60.9,64.1 63.3,64.1 65.7,61.8 68.0,62.6 70.4,61.6 72.8,57.0 75.2,63.3 77.6,66.1 80.0,65.4 82.4,64.4 84.7,63.8 87.1,64.8 89.5,63.1 91.9,62.4 94.3,63.7 96.7,57.6 99.0,56.7 101.4,58.0 103.8,58.2 106.2,58.8 108.6,58.9 111.0,65.6 113.3,66.8 115.7,64.3 118.1,67.1 120.5,67.3 122.9,64.9 125.2,62.7 127.6,59.0 130.0,63.2 132.4,64.0 134.8,64.8 137.2,63.2 139.6,60.5 141.9,67.1 144.3,64.4 146.7,67.9 149.1,66.2 151.5,69.9 153.8,69.4 156.2,66.4 158.6,66.7 161.0,66.2 163.4,64.2 165.8,63.8 168.2,64.0 170.5,60.2 172.9,57.5 175.3,58.2 177.7,51.4 180.1,54.2 182.4,51.9 184.8,52.5 187.2,52.1 189.6,50.4 192.0,49.8 194.4,48.1 196.8,51.9 199.1,55.6 201.5,54.1 203.9,56.4 206.3,58.9 208.7,62.5 211.1,59.4 213.4,57.5 215.8,53.8 218.2,56.1 220.6,56.0 223.0,58.8 225.3,56.9 227.7,52.9 230.1,55.1 232.5,51.2 234.9,48.7 237.3,49.1 239.7,54.0 242.0,50.4 244.4,50.6 246.8,52.1 249.2,51.1 251.6,50.0 253.9,46.3 256.3,48.8 258.7,45.9 261.1,42.2 263.5,38.5 265.9,39.0 268.2,40.8 270.6,38.2 273.0,37.9 275.4,37.5 277.8,34.0 280.2,34.6 282.6,40.3 284.9,41.2 287.3,45.8 289.7,43.7 292.1,42.9 294.5,44.4 296.8,44.3 299.2,42.2 301.6,42.0 304.0,38.7" fill="none" stroke="#9aa3b5" stroke-opacity="0.55" stroke-width="1.3" stroke-linejoin="round"/><polyline points="18.0,81.1 20.4,81.2 22.8,78.6 25.1,74.8 27.5,70.8 29.9,72.4 32.3,70.2 34.7,74.8 37.1,77.5 39.5,82.3 41.8,79.6 44.2,82.7 46.6,82.7 49.0,83.1 51.4,83.1 53.8,84.6 56.1,84.0 58.5,79.5 60.9,79.3 63.3,78.0 65.7,75.5 68.0,75.9 70.4,79.0 72.8,80.4 75.2,77.7 77.6,81.7 80.0,83.2 82.4,80.6 84.7,78.6 87.1,78.6 89.5,76.5 91.9,76.1 94.3,79.0 96.7,82.8 99.0,84.4 101.4,82.1 103.8,83.4 106.2,85.6 108.6,87.5 111.0,91.3 113.3,91.5 115.7,94.4 118.1,93.5 120.5,99.3 122.9,98.5 125.2,100.0 127.6,104.8 130.0,103.0 132.4,103.6 134.8,109.1 137.2,111.3 139.6,110.5 141.9,111.6 144.3,109.7 146.7,107.8 149.1,106.1 151.5,105.2 153.8,101.9 156.2,100.2 158.6,99.1 161.0,104.2 163.4,101.9 165.8,98.6 168.2,99.4 170.5,100.5 172.9,95.6 175.3,100.0 177.7,98.8 180.1,92.7 182.4,95.0 184.8,93.2 187.2,88.5 189.6,88.8 192.0,87.3 194.4,85.1 196.8,87.3 199.1,87.5 201.5,86.7 203.9,84.6 206.3,84.7 208.7,85.1 211.1,87.6 213.4,88.5 215.8,86.2 218.2,85.9 220.6,88.0 223.0,90.1 225.3,83.4 227.7,80.6 230.1,78.9 232.5,85.3 234.9,83.8 237.3,82.5 239.7,78.3 242.0,77.2 244.4,77.4 246.8,76.0 249.2,80.8 251.6,78.2 253.9,77.4 256.3,79.1 258.7,75.8 261.1,71.2 263.5,74.7 265.9,76.3 268.2,75.5 270.6,75.1 273.0,76.0 275.4,78.4 277.8,73.1 280.2,70.5 282.6,73.4 284.9,76.7 287.3,72.5 289.7,70.0 292.1,65.4 294.5,63.4 296.8,65.5 299.2,64.8 301.6,70.1 304.0,72.0" fill="none" stroke="#9aa3b5" stroke-opacity="0.55" stroke-width="1.3" stroke-linejoin="round"/><polyline points="18.0,81.1 20.4,81.2 22.8,79.9 25.1,81.6 27.5,81.9 29.9,80.7 32.3,79.8 34.7,78.1 37.1,77.6 39.5,78.4 41.8,76.4 44.2,76.2 46.6,78.2 49.0,79.7 51.4,79.7 53.8,79.9 56.1,79.5 58.5,79.5 60.9,79.0 63.3,79.3 65.7,82.4 68.0,81.3 70.4,78.7 72.8,77.6 75.2,78.0 77.6,76.8 80.0,79.2 82.4,83.9 84.7,83.7 87.1,86.0 89.5,84.1 91.9,86.8 94.3,93.3 96.7,95.8 99.0,91.9 101.4,92.8 103.8,96.1 106.2,98.0 108.6,96.7 111.0,95.4 113.3,94.9 115.7,91.2 118.1,89.4 120.5,89.4 122.9,87.9 125.2,83.8 127.6,81.3 130.0,78.7 132.4,81.4 134.8,81.7 137.2,79.9 139.6,80.6 141.9,77.9 144.3,76.4 146.7,74.1 149.1,74.6 151.5,68.2 153.8,65.1 156.2,65.6 158.6,65.4 161.0,58.9 163.4,59.7 165.8,57.5 168.2,55.0 170.5,55.0 172.9,57.8 175.3,57.3 177.7,56.4 180.1,53.6 182.4,51.6 184.8,51.5 187.2,49.3 189.6,48.0 192.0,47.4 194.4,47.2 196.8,47.8 199.1,46.1 201.5,48.7 203.9,50.2 206.3,50.1 208.7,53.7 211.1,54.8 213.4,59.7 215.8,61.4 218.2,60.0 220.6,58.5 223.0,58.6 225.3,59.2 227.7,62.6 230.1,58.1 232.5,56.8 234.9,54.0 237.3,56.2 239.7,56.6 242.0,61.1 244.4,59.1 246.8,56.7 249.2,61.4 251.6,61.5 253.9,59.9 256.3,64.3 258.7,68.8 261.1,71.4 263.5,72.9 265.9,76.3 268.2,76.2 270.6,75.6 273.0,74.0 275.4,72.2 277.8,68.4 280.2,65.5 282.6,68.7 284.9,69.9 287.3,72.5 289.7,75.2 292.1,75.3 294.5,75.3 296.8,74.0 299.2,77.9 301.6,81.0 304.0,81.0" fill="none" stroke="#9aa3b5" stroke-opacity="0.55" stroke-width="1.3" stroke-linejoin="round"/><polyline points="18.0,81.1 20.4,81.5 22.8,82.3 25.1,82.4 27.5,84.2 29.9,82.5 32.3,81.6 34.7,81.7 37.1,83.4 39.5,83.8 41.8,90.5 44.2,92.9 46.6,92.8 49.0,96.5 51.4,95.9 53.8,95.5 56.1,98.9 58.5,99.5 60.9,100.3 63.3,99.1 65.7,97.5 68.0,97.6 70.4,99.7 72.8,100.0 75.2,100.1 77.6,98.3 80.0,97.5 82.4,99.3 84.7,102.6 87.1,103.5 89.5,105.3 91.9,108.0 94.3,108.3 96.7,109.4 99.0,109.1 101.4,107.8 103.8,108.8 106.2,103.0 108.6,103.8 111.0,101.0 113.3,100.7 115.7,97.8 118.1,103.7 120.5,105.5 122.9,104.9 125.2,103.4 127.6,97.5 130.0,96.7 132.4,93.5 134.8,91.5 137.2,89.2 139.6,87.9 141.9,88.2 144.3,86.9 146.7,89.6 149.1,86.6 151.5,89.1 153.8,88.4 156.2,83.1 158.6,83.6 161.0,83.6 163.4,80.6 165.8,80.5 168.2,82.5 170.5,81.8 172.9,80.3 175.3,78.6 177.7,80.4 180.1,76.0 182.4,71.9 184.8,71.8 187.2,71.1 189.6,72.1 192.0,68.6 194.4,70.3 196.8,68.6 199.1,69.7 201.5,71.4 203.9,69.6 206.3,66.3 208.7,66.3 211.1,67.9 213.4,65.9 215.8,65.9 218.2,65.1 220.6,61.3 223.0,58.5 225.3,59.7 227.7,54.0 230.1,54.0 232.5,52.0 234.9,53.6 237.3,53.6 239.7,58.0 242.0,53.5 244.4,50.1 246.8,53.0 249.2,56.7 251.6,60.7 253.9,57.8 256.3,58.9 258.7,59.0 261.1,59.7 263.5,60.0 265.9,62.7 268.2,62.6 270.6,66.1 273.0,66.3 275.4,65.5 277.8,64.3 280.2,64.8 282.6,67.0 284.9,66.6 287.3,67.8 289.7,63.8 292.1,61.9 294.5,62.1 296.8,63.3 299.2,65.0 301.6,67.3 304.0,68.1" fill="none" stroke="#9aa3b5" stroke-opacity="0.55" stroke-width="1.3" stroke-linejoin="round"/><polyline points="18.0,81.1 20.4,80.3 22.8,79.0 25.1,77.5 27.5,72.3 29.9,74.0 32.3,73.9 34.7,67.0 37.1,71.6 39.5,72.8 41.8,72.4 44.2,72.0 46.6,70.9 49.0,71.5 51.4,70.5 53.8,70.4 56.1,68.4 58.5,73.1 60.9,75.2 63.3,75.2 65.7,77.7 68.0,80.3 70.4,78.7 72.8,80.3 75.2,78.7 77.6,76.8 80.0,76.0 82.4,74.7 84.7,74.9 87.1,78.4 89.5,78.4 91.9,77.3 94.3,78.5 96.7,78.8 99.0,76.9 101.4,79.0 103.8,77.4 106.2,72.7 108.6,74.1 111.0,73.7 113.3,74.0 115.7,70.1 118.1,69.3 120.5,67.1 122.9,68.7 125.2,68.7 127.6,68.7 130.0,73.1 132.4,69.5 134.8,67.2 137.2,71.5 139.6,69.7 141.9,70.0 144.3,68.8 146.7,67.9 149.1,71.5 151.5,72.0 153.8,68.3 156.2,69.7 158.6,72.2 161.0,75.5 163.4,78.5 165.8,77.7 168.2,73.4 170.5,72.3 172.9,71.7 175.3,66.1 177.7,67.4 180.1,69.0 182.4,67.6 184.8,66.3 187.2,68.7 189.6,71.6 192.0,70.9 194.4,70.2 196.8,73.4 199.1,73.9 201.5,75.2 203.9,74.0 206.3,74.3 208.7,74.5 211.1,75.3 213.4,72.6 215.8,69.2 218.2,70.0 220.6,67.9 223.0,69.7 225.3,69.5 227.7,67.6 230.1,63.8 232.5,64.8 234.9,64.9 237.3,64.4 239.7,68.1 242.0,68.0 244.4,69.6 246.8,68.7 249.2,71.5 251.6,76.3 253.9,76.2 256.3,75.5 258.7,76.8 261.1,74.6 263.5,75.2 265.9,76.7 268.2,75.5 270.6,79.4 273.0,81.0 275.4,81.0 277.8,78.9 280.2,79.2 282.6,78.4 284.9,80.0 287.3,79.3 289.7,75.1 292.1,76.8 294.5,70.8 296.8,72.4 299.2,72.3 301.6,71.9 304.0,69.3" fill="none" stroke="#9aa3b5" stroke-opacity="0.55" stroke-width="1.3" stroke-linejoin="round"/><polyline points="18.0,81.1 20.4,84.1 22.8,89.3 25.1,87.8 27.5,85.7 29.9,84.2 32.3,77.6 34.7,77.0 37.1,76.4 39.5,74.0 41.8,73.1 44.2,68.9 46.6,72.0 49.0,72.9 51.4,81.4 53.8,79.3 56.1,80.2 58.5,77.9 60.9,72.5 63.3,72.5 65.7,73.1 68.0,74.3 70.4,76.3 72.8,77.9 75.2,76.2 77.6,76.1 80.0,75.9 82.4,76.3 84.7,74.0 87.1,72.8 89.5,73.1 91.9,71.4 94.3,71.7 96.7,74.6 99.0,70.9 101.4,69.7 103.8,72.1 106.2,69.3 108.6,68.5 111.0,72.3 113.3,68.3 115.7,67.4 118.1,65.2 120.5,64.6 122.9,65.0 125.2,68.8 127.6,66.3 130.0,66.2 132.4,66.9 134.8,66.0 137.2,65.8 139.6,64.1 141.9,64.9 144.3,65.0 146.7,70.3 149.1,71.3 151.5,69.6 153.8,66.2 156.2,67.1 158.6,67.4 161.0,63.4 163.4,64.2 165.8,62.3 168.2,58.1 170.5,58.0 172.9,54.9 175.3,56.6 177.7,56.1 180.1,56.2 182.4,55.9 184.8,53.1 187.2,47.1 189.6,48.7 192.0,50.1 194.4,48.8 196.8,51.4 199.1,50.2 201.5,48.7 203.9,49.4 206.3,48.0 208.7,51.8 211.1,49.9 213.4,53.7 215.8,55.4 218.2,56.7 220.6,57.7 223.0,55.5 225.3,55.3 227.7,56.2 230.1,54.9 232.5,50.9 234.9,50.9 237.3,49.9 239.7,46.8 242.0,46.1 244.4,49.3 246.8,43.0 249.2,37.5 251.6,42.4 253.9,42.5 256.3,41.4 258.7,39.0 261.1,37.3 263.5,37.9 265.9,40.5 268.2,40.2 270.6,37.6 273.0,40.3 275.4,42.8 277.8,42.8 280.2,47.6 282.6,48.2 284.9,49.3 287.3,48.1 289.7,49.8 292.1,52.0 294.5,52.9 296.8,53.0 299.2,54.6 301.6,54.6 304.0,52.7" fill="none" stroke="#9aa3b5" stroke-opacity="0.55" stroke-width="1.3" stroke-linejoin="round"/><polyline points="18.0,81.1 20.4,81.0 22.8,81.0 25.1,81.0 27.5,80.9 29.9,80.9 32.3,80.9 34.7,80.8 37.1,80.8 39.5,80.8 41.8,80.7 44.2,80.7 46.6,80.7 49.0,80.6 51.4,80.6 53.8,80.6 56.1,80.5 58.5,80.5 60.9,80.5 63.3,80.4 65.7,80.4 68.0,80.3 70.4,80.3 72.8,80.3 75.2,80.2 77.6,80.2 80.0,80.2 82.3,80.1 84.7,80.1 87.1,80.1 89.5,80.0 91.9,80.0 94.3,80.0 96.7,79.9 99.0,79.9 101.4,79.9 103.8,79.8 106.2,79.8 108.6,79.8 111.0,79.7 113.3,79.7 115.7,79.7 118.1,79.6 120.5,79.6 122.9,79.6 125.2,79.5 127.6,79.5 130.0,79.4 132.4,79.4 134.8,79.4 137.2,79.3 139.6,79.3 141.9,79.3 144.3,79.2 146.7,79.2 149.1,79.2 151.5,79.1 153.8,79.1 156.2,79.1 158.6,79.0 161.0,79.0 163.4,79.0 165.8,78.9 168.2,78.9 170.5,78.9 172.9,78.8 175.3,78.8 177.7,78.8 180.1,78.7 182.4,78.7 184.8,78.7 187.2,78.6 189.6,78.6 192.0,78.6 194.4,78.5 196.8,78.5 199.1,78.4 201.5,78.4 203.9,78.4 206.3,78.3 208.7,78.3 211.1,78.3 213.4,78.2 215.8,78.2 218.2,78.2 220.6,78.1 223.0,78.1 225.3,78.1 227.7,78.0 230.1,78.0 232.5,78.0 234.9,77.9 237.3,77.9 239.7,77.9 242.0,77.8 244.4,77.8 246.8,77.8 249.2,77.7 251.6,77.7 253.9,77.7 256.3,77.6 258.7,77.6 261.1,77.5 263.5,77.5 265.9,77.5 268.2,77.4 270.6,77.4 273.0,77.4 275.4,77.3 277.8,77.3 280.2,77.3 282.6,77.2 284.9,77.2 287.3,77.2 289.7,77.1 292.1,77.1 294.5,77.1 296.9,77.0 299.2,77.0 301.6,77.0 304.0,76.9" fill="none" stroke="#F0B85A" stroke-width="2.6" stroke-linecap="round"/></svg>
+                <div class="card-body">
+                    <span class="tag">Démonstration complète</span>
+                    <h2>Le mouvement brownien géométrique</h2>
+                    <p>Résoudre dS = μS dt + σS dW avec le lemme d'Itô, comprendre d'où vient le −σ²/2, puis simuler des
+                        trajectoires en faisant varier μ et σ.</p>
+                    <span class="more">Lire le développement →</span>
+                </div>
+            </a>
+        </div>
+        <footer>Cédric Masset · HEIG-VD</footer>
+    </main>
+    </section>
+
+
+    <section class="view" id="portefeuille-optimal" data-title="Comment répartir son argent entre plusieurs placements risqués ? — Cédric Masset">
+
+    <div class="top">
+        <div class="top-inner">
+            <a class="home" href="/">Cédric Masset</a><span class="crumb-sep">/</span><a class="home" href="#">Développements</a>
             <h1>Comment répartir son argent entre plusieurs placements risqués ?</h1>
             <p>Version vulgarisée : de la « satisfaction » d'un investisseur jusqu'à la formule du portefeuille optimal,
                 selon son degré de prudence \(\lambda\).</p>
@@ -518,8 +619,311 @@
             <li>Seul le dosage \(\frac{1}{\lambda}\) change d'un investisseur à l'autre : c'est sa prudence qui décide.</li>
         </ul>
 
+        <p class="back"><a href="#">← Tous les développements</a></p>
         <footer>Cédric Masset · HEIG-VD</footer>
     </main>
+    </section>
+
+    <section class="view" id="mouvement-brownien-geometrique" data-title="Le mouvement brownien géométrique — Cédric Masset">
+
+    <div class="top">
+        <div class="top-inner">
+            <a class="home" href="/">Cédric Masset</a><span class="crumb-sep">/</span><a class="home" href="#">Développements</a>
+            <h1>Le mouvement brownien géométrique</h1>
+            <p>Démonstration pas à pas : résoudre \(\mathrm{d}S_t = \mu S_t\,\mathrm{d}t + \sigma S_t\,\mathrm{d}W_t\) avec le
+                lemme d'Itô, comprendre d'où vient le \(-\frac{\sigma^2}{2}\), puis simuler des trajectoires.</p>
+        </div>
+    </div>
+
+    <main>
+
+        <nav class="toc">
+            <strong>Plan</strong>
+            <ol>
+                <li><a href="#gbm-modele">Le modèle</a></li>
+                <li><a href="#gbm-piege">Le piège du calcul ordinaire</a></li>
+                <li><a href="#gbm-ito">Le lemme d'Itô</a></li>
+                <li><a href="#gbm-log">Appliquer Itô à \(\ln S_t\)</a></li>
+                <li><a href="#gbm-integrer">Intégrer</a></li>
+                <li><a href="#gbm-solution">La solution exacte</a></li>
+                <li><a href="#gbm-verif">Vérification</a></li>
+                <li><a href="#gbm-proprietes">Ce que dit la solution</a></li>
+                <li><a href="#gbm-simulation">Simulation interactive</a></li>
+                <li><a href="#gbm-retenir">À retenir</a></li>
+            </ol>
+        </nav>
+
+        <!-- 1 -->
+        <h2 id="gbm-modele"><span class="num">1</span>Le modèle</h2>
+
+        <p class="lead">On modélise le prix \(S_t\) d'un actif par l'équation différentielle stochastique (EDS)</p>
+        \[
+        \mathrm{d}S_t = \mu S_t\,\mathrm{d}t + \sigma S_t\,\mathrm{d}W_t, \qquad S_0 > 0,
+        \]
+        <ul class="steps">
+            <li>\(\mu\) : le rendement espéré instantané, ou dérive (par an) ;</li>
+            <li>\(\sigma > 0\) : la volatilité (par an) ;</li>
+            <li>\(W\) : un mouvement brownien standard.</li>
+        </ul>
+        <p>L'équation dit que la variation <strong>relative</strong> \(\mathrm{d}S_t / S_t\) se compose d'une partie
+            certaine, \(\mu\,\mathrm{d}t\), et d'un choc aléatoire, \(\sigma\,\mathrm{d}W_t\). Un actif qui vaut 200 bouge
+            deux fois plus en francs qu'à 100, mais autant en pourcentage.</p>
+
+        <div class="note">
+            <span class="label">Rappel : le mouvement brownien</span>
+            <ul class="steps">
+                <li>\(W_0 = 0\) et les trajectoires \(t \mapsto W_t\) sont continues ;</li>
+                <li>les accroissements sur des intervalles disjoints sont indépendants ;</li>
+                <li>pour \(s < t\), \(W_t - W_s \sim \mathcal{N}(0,\, t - s)\). En particulier \(\E[W_t] = 0\) et
+                    \(\Var(W_t) = t\).</li>
+            </ul>
+        </div>
+
+        <p>L'écriture différentielle est un raccourci pour la forme intégrale</p>
+        \[
+        S_t = S_0 + \int_0^t \mu S_u\,\mathrm{d}u + \int_0^t \sigma S_u\,\mathrm{d}W_u,
+        \]
+        <p>où la seconde intégrale est une intégrale d'Itô. Résoudre l'EDS, c'est trouver un processus \(S\) qui vérifie
+            cette égalité pour tout \(t \ge 0\).</p>
+
+        <!-- 2 -->
+        <h2 id="gbm-piege"><span class="num">2</span>Le piège du calcul ordinaire</h2>
+
+        <p>Divisons par \(S_t\) :</p>
+        \[
+        \frac{\mathrm{d}S_t}{S_t} = \mu\,\mathrm{d}t + \sigma\,\mathrm{d}W_t.
+        \]
+        <p>En calcul ordinaire, \(\frac{\mathrm{d}S}{S} = \mathrm{d}(\ln S)\). On intégrerait et on obtiendrait
+            \(\ln S_t = \ln S_0 + \mu t + \sigma W_t\), soit \(S_t = S_0\,e^{\mu t + \sigma W_t}\).
+            <strong>C'est faux</strong> : il manque un terme \(-\frac{\sigma^2}{2}\,t\).</p>
+        <p>L'erreur vient de l'irrégularité du brownien. Sur un petit intervalle \(\Delta t\), l'accroissement
+            \(\Delta W\) est de l'ordre de \(\sqrt{\Delta t}\), et non de \(\Delta t\), puisque
+            \(\E\big[(\Delta W)^2\big] = \Delta t\). Dans un développement de Taylor, le terme du second ordre
+            \((\Delta W)^2\) est donc du même ordre que \(\Delta t\) : il ne disparaît pas à la limite.</p>
+        <p>Plus précisément, la variation quadratique du brownien sur \([0, t]\) vaut \(t\) : pour des subdivisions
+            \(0 = t_0 < t_1 < \dots < t_n = t\) dont le pas tend vers 0,</p>
+        \[
+        \sum_{k=0}^{n-1} \big(W_{t_{k+1}} - W_{t_k}\big)^2 \;\longrightarrow\; t \qquad \text{(dans } L^2\text{)}.
+        \]
+        <p>On en tire les règles de calcul suivantes, qui servent dans toute la suite :</p>
+        <div class="result">
+            <span class="label">Règles de calcul</span>
+            \[
+            (\mathrm{d}t)^2 = 0, \qquad \mathrm{d}t\,\mathrm{d}W_t = 0, \qquad (\mathrm{d}W_t)^2 = \mathrm{d}t.
+            \]
+        </div>
+
+        <!-- 3 -->
+        <h2 id="gbm-ito"><span class="num">3</span>Le lemme d'Itô</h2>
+
+        <p>Soit \(X\) un processus d'Itô, \(\mathrm{d}X_t = a_t\,\mathrm{d}t + b_t\,\mathrm{d}W_t\), et \(f(t, x)\) une
+            fonction une fois dérivable en \(t\) et deux fois en \(x\), à dérivées continues (classe \(C^{1,2}\)).
+            Alors :</p>
+        <div class="result">
+            <span class="label">Lemme d'Itô</span>
+            \[
+            \mathrm{d}f(t, X_t) = \frac{\partial f}{\partial t}\,\mathrm{d}t + \frac{\partial f}{\partial x}\,\mathrm{d}X_t
+            + \frac{1}{2}\,\frac{\partial^2 f}{\partial x^2}\,(\mathrm{d}X_t)^2,
+            \qquad (\mathrm{d}X_t)^2 = b_t^2\,\mathrm{d}t.
+            \]
+        </div>
+        <p>C'est un développement de Taylor où l'on garde le terme du second ordre en \(\mathrm{d}X_t\), car
+            \((\mathrm{d}X_t)^2 = b_t^2\,\mathrm{d}t\) n'est pas négligeable. Le terme
+            \(\frac{1}{2}\frac{\partial^2 f}{\partial x^2}\,b_t^2\,\mathrm{d}t\) est la <strong>correction
+            d'Itô</strong> : il n'a pas d'équivalent en calcul ordinaire.</p>
+
+        <!-- 4 -->
+        <h2 id="gbm-log"><span class="num">4</span>Appliquer Itô à \(\ln S_t\)</h2>
+
+        <p>Supposons pour l'instant que \(S_t > 0\) (la solution le confirmera à l'étape 6) et prenons
+            \(f(x) = \ln x\). Ses dérivées sont</p>
+        \[
+        \frac{\partial f}{\partial t} = 0, \qquad f'(x) = \frac{1}{x}, \qquad f''(x) = -\frac{1}{x^2}.
+        \]
+        <p>Pour notre EDS, \(a_t = \mu S_t\) et \(b_t = \sigma S_t\), donc
+            \((\mathrm{d}S_t)^2 = \sigma^2 S_t^2\,\mathrm{d}t\). Le lemme d'Itô donne :</p>
+        \[
+        \begin{aligned}
+        \mathrm{d}\ln S_t &= \frac{1}{S_t}\,\mathrm{d}S_t - \frac{1}{2}\,\frac{1}{S_t^2}\,(\mathrm{d}S_t)^2 \\[4pt]
+        &= \frac{1}{S_t}\big(\mu S_t\,\mathrm{d}t + \sigma S_t\,\mathrm{d}W_t\big) - \frac{1}{2}\,\frac{1}{S_t^2}\,\sigma^2 S_t^2\,\mathrm{d}t \\[4pt]
+        &= \mu\,\mathrm{d}t + \sigma\,\mathrm{d}W_t - \frac{\sigma^2}{2}\,\mathrm{d}t.
+        \end{aligned}
+        \]
+        <div class="result">
+            <span class="label">Dynamique du logarithme</span>
+            \[
+            \mathrm{d}\ln S_t = \Big(\mu - \frac{\sigma^2}{2}\Big)\,\mathrm{d}t + \sigma\,\mathrm{d}W_t.
+            \]
+        </div>
+        <p>Le membre de droite ne dépend plus de \(S_t\) : ses coefficients sont constants. C'est tout l'intérêt de
+            passer au logarithme. Et le terme \(-\frac{\sigma^2}{2}\) est exactement la correction d'Itô qui manquait à
+            l'étape 2.</p>
+
+        <!-- 5 -->
+        <h2 id="gbm-integrer"><span class="num">5</span>Intégrer</h2>
+
+        <p>Sous forme intégrale, entre 0 et \(t\) :</p>
+        \[
+        \ln S_t - \ln S_0 = \int_0^t \Big(\mu - \frac{\sigma^2}{2}\Big)\,\mathrm{d}u + \int_0^t \sigma\,\mathrm{d}W_u.
+        \]
+        <ul class="steps">
+            <li>La première intégrale est ordinaire : elle vaut \(\big(\mu - \frac{\sigma^2}{2}\big)\,t\).</li>
+            <li>La seconde est l'intégrale d'Itô d'une constante : \(\int_0^t \sigma\,\mathrm{d}W_u = \sigma\,(W_t - W_0)
+                = \sigma W_t\), puisque \(W_0 = 0\).</li>
+        </ul>
+        <p>D'où :</p>
+        \[
+        \ln S_t = \ln S_0 + \Big(\mu - \frac{\sigma^2}{2}\Big)\,t + \sigma W_t.
+        \]
+
+        <!-- 6 -->
+        <h2 id="gbm-solution"><span class="num">6</span>La solution exacte</h2>
+
+        <p>En passant à l'exponentielle :</p>
+        <div class="result">
+            <span class="label">Solution exacte</span>
+            \[
+            S_t = S_0 \exp\!\Big(\Big(\mu - \frac{\sigma^2}{2}\Big)\,t + \sigma W_t\Big).
+            \]
+        </div>
+        <p>Le prix à la date \(t\) ne dépend que de la valeur du brownien à cette date, et non de tout son chemin. Et
+            comme une exponentielle est toujours strictement positive, \(S_t > 0\) pour tout \(t\) : l'hypothèse faite à
+            l'étape 4 est bien satisfaite.</p>
+
+        <!-- 7 -->
+        <h2 id="gbm-verif"><span class="num">7</span>Vérification</h2>
+
+        <p>Le raisonnement précédent supposait qu'une solution existe et reste positive. Vérifions directement que le
+            processus obtenu résout l'EDS. Posons</p>
+        \[
+        g(t, x) = S_0 \exp\!\Big(\Big(\mu - \frac{\sigma^2}{2}\Big)\,t + \sigma x\Big),
+        \qquad \text{de sorte que } S_t = g(t, W_t).
+        \]
+        <p>Ses dérivées sont</p>
+        \[
+        \frac{\partial g}{\partial t} = \Big(\mu - \frac{\sigma^2}{2}\Big)\,g, \qquad
+        \frac{\partial g}{\partial x} = \sigma g, \qquad
+        \frac{\partial^2 g}{\partial x^2} = \sigma^2 g.
+        \]
+        <p>On applique le lemme d'Itô avec \(X = W\), c'est-à-dire \(a_t = 0\), \(b_t = 1\) et
+            \((\mathrm{d}W_t)^2 = \mathrm{d}t\) :</p>
+        \[
+        \begin{aligned}
+        \mathrm{d}S_t &= \Big(\mu - \frac{\sigma^2}{2}\Big)\,S_t\,\mathrm{d}t + \sigma S_t\,\mathrm{d}W_t + \frac{1}{2}\,\sigma^2 S_t\,\mathrm{d}t \\[4pt]
+        &= \mu S_t\,\mathrm{d}t + \sigma S_t\,\mathrm{d}W_t.
+        \end{aligned}
+        \]
+        <p>On retrouve l'EDS de départ, avec la bonne condition initiale \(g(0, W_0) = g(0, 0) = S_0\).</p>
+
+        <div class="note">
+            <span class="label">Unicité</span>
+            <p>Les coefficients \(x \mapsto \mu x\) et \(x \mapsto \sigma x\) sont lipschitziens et à croissance
+                linéaire. Le théorème d'existence et d'unicité des EDS garantit alors que cette solution est la seule, à
+                indistinguabilité près.</p>
+        </div>
+
+        <!-- 8 -->
+        <h2 id="gbm-proprietes"><span class="num">8</span>Ce que dit la solution</h2>
+
+        <h3>Une loi log-normale</h3>
+        <p>Comme \(W_t \sim \mathcal{N}(0, t)\), le logarithme du prix suit une loi normale :</p>
+        \[
+        \ln S_t \sim \mathcal{N}\Big(\ln S_0 + \Big(\mu - \frac{\sigma^2}{2}\Big)\,t,\;\; \sigma^2 t\Big).
+        \]
+        <p>Les rendements logarithmiques sont normaux, et le prix suit une loi log-normale.</p>
+
+        <h3>Espérance et médiane</h3>
+        <p>Pour \(Z \sim \mathcal{N}(m, v)\), on a \(\E\big[e^Z\big] = e^{m + v/2}\). Avec
+            \(m = \big(\mu - \frac{\sigma^2}{2}\big)\,t\) et \(v = \sigma^2 t\) :</p>
+        \[
+        \E[S_t] = S_0\, e^{(\mu - \sigma^2/2)\,t \,+\, \sigma^2 t / 2} = S_0\, e^{\mu t}.
+        \]
+        <p>Le \(-\frac{\sigma^2}{2}\) disparaît en moyenne : \(\mu\) est bien le rendement espéré. La médiane, elle,
+            le garde :</p>
+        \[
+        \text{Méd}(S_t) = S_0\, e^{(\mu - \sigma^2/2)\,t} \;<\; \E[S_t].
+        \]
+        <p>La moyenne est tirée vers le haut par quelques trajectoires très favorables, tandis que la trajectoire
+            « typique » croît au taux \(\mu - \frac{\sigma^2}{2}\). La variance vaut</p>
+        \[
+        \Var(S_t) = S_0^2\, e^{2\mu t}\big(e^{\sigma^2 t} - 1\big).
+        \]
+
+        <h3>Probabilité de finir en perte</h3>
+        \[
+        \mathbb{P}(S_t < S_0) = \mathbb{P}\Big(\Big(\mu - \frac{\sigma^2}{2}\Big)\,t + \sigma W_t < 0\Big)
+        = \Phi\!\left(-\frac{\big(\mu - \frac{\sigma^2}{2}\big)\sqrt{t}}{\sigma}\right),
+        \]
+        <p>où \(\Phi\) est la fonction de répartition de la loi normale centrée réduite.</p>
+
+        <h3>À très long terme</h3>
+        <p>La loi forte des grands nombres pour le brownien donne \(W_t / t \to 0\) presque sûrement. Donc</p>
+        \[
+        \frac{\ln S_t}{t} \;\xrightarrow[\;t \to \infty\;]{\text{p.s.}}\; \mu - \frac{\sigma^2}{2}.
+        \]
+        <p>Si \(\mu < \frac{\sigma^2}{2}\), presque toutes les trajectoires tendent vers 0, alors même que
+            \(\E[S_t] = S_0\,e^{\mu t}\) tend vers l'infini dès que \(\mu > 0\). La moyenne et la trajectoire typique
+            peuvent raconter deux histoires opposées.</p>
+
+        <!-- 9 -->
+        <h2 id="gbm-simulation"><span class="num">9</span>Simulation interactive</h2>
+
+        <p>Les trajectoires ci-dessous partent de \(S_0 = 100\) et couvrent 10 ans. Elles sont tirées avec la solution
+            exacte : on simule les accroissements du brownien, on les cumule pour obtenir \(W_t\), puis on applique la
+            formule. Il n'y a donc aucune erreur de discrétisation. Les tirages du brownien restent les mêmes quand vous
+            bougez les curseurs : seuls \(\mu\) et \(\sigma\) changent.</p>
+
+        <div class="slider-box sim">
+            <div class="sim-controls">
+                <div>
+                    <label for="gbm-mu">Rendement espéré \(\mu\) = <span class="lam" id="gbm-mu-val">8,0 %</span></label>
+                    <input type="range" id="gbm-mu" min="-5" max="20" value="8" step="0.5">
+                    <div class="scale"><span>− 5 %</span><span>20 %</span></div>
+                </div>
+                <div>
+                    <label for="gbm-sig">Volatilité \(\sigma\) = <span class="lam" id="gbm-sig-val">20 %</span></label>
+                    <input type="range" id="gbm-sig" min="5" max="60" value="20" step="1">
+                    <div class="scale"><span>5 %</span><span>60 %</span></div>
+                </div>
+            </div>
+            <svg id="gbm-chart" viewBox="0 0 720 400" role="img" aria-label="Trajectoires simulées du mouvement brownien géométrique" xmlns="http://www.w3.org/2000/svg"></svg>
+            <div class="legend">
+                <span><i class="sw sw-path"></i>Trajectoires simulées</span>
+                <span><i class="sw sw-mean"></i>Espérance \(S_0 e^{\mu t}\)</span>
+                <span><i class="sw sw-med"></i>Médiane \(S_0 e^{(\mu - \sigma^2/2)t}\)</span>
+                <span><i class="sw sw-band"></i>90 % des cas</span>
+            </div>
+            <div class="sim-actions">
+                <button type="button" id="gbm-new">Nouvelles trajectoires</button>
+                <label class="chk"><input type="checkbox" id="gbm-logscale" checked> Échelle logarithmique</label>
+            </div>
+            <div class="stats">
+                <span>Espérance à 10 ans : <b id="gbm-e">222,6</b></span>
+                <span>Médiane à 10 ans : <b id="gbm-m">182,2</b></span>
+                <span>\(\mathbb{P}(S_{10} < S_0)\) : <b id="gbm-p">17,1 %</b></span>
+                <span>Trajectoires simulées sous 100 : <b id="gbm-k">7 sur 40</b></span>
+            </div>
+            <div class="hint">Essayez \(\mu = 8\,\%\) et \(\sigma = 50\,\%\) : l'espérance monte toujours, mais la
+                médiane baisse, car \(\mu - \frac{\sigma^2}{2} = -4{,}5\,\%\).</div>
+        </div>
+
+        <!-- 10 -->
+        <h2 id="gbm-retenir"><span class="num">10</span>À retenir</h2>
+        <ul class="steps">
+            <li>Le calcul ordinaire ne s'applique pas au brownien, car \((\mathrm{d}W_t)^2 = \mathrm{d}t\). Le lemme d'Itô
+                ajoute le terme correctif.</li>
+            <li>Passer au logarithme rend les coefficients constants : \(\mathrm{d}\ln S_t = \big(\mu -
+                \frac{\sigma^2}{2}\big)\mathrm{d}t + \sigma\,\mathrm{d}W_t\), qui s'intègre directement.</li>
+            <li>La solution \(S_t = S_0 \exp\big(\big(\mu - \frac{\sigma^2}{2}\big)t + \sigma W_t\big)\) est toujours
+                positive et suit une loi log-normale.</li>
+            <li>\(\mu\) est le rendement espéré, mais la trajectoire typique croît au taux \(\mu - \frac{\sigma^2}{2}\).
+                Plus la volatilité est forte, plus l'écart entre la moyenne et la médiane se creuse.</li>
+        </ul>
+
+        <p class="back"><a href="#">← Tous les développements</a></p>
+        <footer>Cédric Masset · HEIG-VD</footer>
+    </main>
+    </section>
 
     <script>
         (function () {
@@ -546,6 +950,182 @@
             }
             slider.addEventListener('input', update);
             update();
+        })();
+    </script>
+
+    <script>
+        /* One page, several views: the hub with the thumbnails, and one view per development.
+           The address fragment picks the view (#mouvement-brownien-geometrique, or any anchor inside
+           a view, such as #gbm-ito); no fragment shows the hub. Each view is typeset by MathJax the
+           first time it is shown, so hidden formulas are not measured while invisible. */
+        (function () {
+            var views = Array.prototype.slice.call(document.querySelectorAll('.view'));
+            var hub = document.getElementById('developpements');
+            var baseTitle = document.title;
+            var current = null;
+
+            function typeset(view) {
+                if (!view || view.getAttribute('data-typeset') || !window.MathJax || !MathJax.typesetPromise || !window.__mjReady) return;
+                view.setAttribute('data-typeset', '1');
+                MathJax.typesetPromise([view]).then(function () {
+                    if (view === current) scrollToTarget();
+                }).catch(function () {});
+            }
+            window.__typesetCurrent = function () { typeset(current); };
+
+            function target() {
+                var id = decodeURIComponent(location.hash.slice(1));
+                return id ? document.getElementById(id) : null;
+            }
+            function scrollToTarget() {
+                var el = target();
+                if (el && !el.classList.contains('view')) el.scrollIntoView();
+            }
+            function route() {
+                var el = target();
+                var view = el ? (el.closest ? el.closest('.view') : null) : null;
+                if (!view) view = hub;
+                var changed = view !== current;
+                views.forEach(function (v) { v.classList.toggle('on', v === view); });
+                current = view;
+                document.title = view.getAttribute('data-title') || baseTitle;
+                if (el && el !== view) {
+                    el.scrollIntoView();
+                    if (document.fonts && document.fonts.ready) document.fonts.ready.then(scrollToTarget);
+                }
+                else if (changed) window.scrollTo(0, 0);
+                typeset(view);
+                if (view.id === 'mouvement-brownien-geometrique' && window.__gbmDraw) window.__gbmDraw();
+            }
+            document.documentElement.classList.add('js');
+            window.addEventListener('hashchange', route);
+            route();
+        })();
+    </script>
+
+    <script>
+        /* Geometric Brownian motion: exact simulation on a weekly grid,
+           S_t = S0 exp((mu - sigma^2/2) t + sigma W_t). The Brownian draws are kept when the
+           sliders move, so the same paths are seen under new parameters. */
+        (function () {
+            var svg = document.getElementById('gbm-chart');
+            if (!svg) return;
+            var S0 = 100, T = 10, N = 520, M = 40, dt = T / N;
+            var muIn = document.getElementById('gbm-mu'), sigIn = document.getElementById('gbm-sig'), logIn = document.getElementById('gbm-logscale');
+            var W = [];                                   // W[m][i] = Brownian value at t_i for path m
+            var seed = 20240611;
+            function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+            function gauss() { var u = 0, v = 0; while (!u) u = rnd(); while (!v) v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+            function draw() {
+                W = [];
+                for (var m = 0; m < M; m++) {
+                    var w = [0], acc = 0;
+                    for (var i = 1; i <= N; i++) { acc += Math.sqrt(dt) * gauss(); w.push(acc); }
+                    W.push(w);
+                }
+            }
+            function Phi(x) {                             // standard normal cdf (Abramowitz-Stegun 7.1.26 on erf)
+                var z = Math.abs(x) / Math.SQRT2, t = 1 / (1 + 0.3275911 * z);
+                var e = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-z * z);
+                return x >= 0 ? 0.5 * (1 + e) : 0.5 * (1 - e);
+            }
+            function fr(x, d) { return x.toFixed(d).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '’'); }
+
+            var VW, VH, L, R, TOP, BOT;                   // viewBox and plot area, set from the drawn width
+            var NS = 'http://www.w3.org/2000/svg';
+            function el(name, attrs, parent) {
+                var e = document.createElementNS(NS, name);
+                for (var k in attrs) e.setAttribute(k, attrs[k]);
+                (parent || svg).appendChild(e); return e;
+            }
+
+            function layout() {
+                // Narrow screens get a smaller viewBox, so the labels keep a readable size once scaled.
+                var cw = svg.getBoundingClientRect().width || svg.parentNode.getBoundingClientRect().width || 720;
+                if (cw < 520) { VW = 400; VH = 338; L = 46; R = 388; TOP = 12; BOT = 290; }
+                else { VW = 720; VH = 400; L = 64; R = 704; TOP = 16; BOT = 356; }
+                svg.setAttribute('viewBox', '0 0 ' + VW + ' ' + VH);
+            }
+
+            function render() {
+                layout();
+                var mu = +muIn.value / 100, sig = +sigIn.value / 100, logScale = logIn.checked;
+                var drift = mu - sig * sig / 2, z = 1.6448536;
+                document.getElementById('gbm-mu-val').textContent = fr(mu * 100, 1) + ' %';
+                document.getElementById('gbm-sig-val').textContent = fr(sig * 100, 0) + ' %';
+
+                // Vertical range: the 1 %-99 % band at T, the mean and S0, with a margin.
+                var q = 2.3263479, lo = S0 * Math.exp(drift * T - q * sig * Math.sqrt(T)), hi = S0 * Math.exp(drift * T + q * sig * Math.sqrt(T));
+                lo = Math.min(lo, S0, S0 * Math.exp(drift * T)); hi = Math.max(hi, S0 * Math.exp(mu * T), S0);
+                var yOf, ticks = [];
+                if (logScale) {
+                    var a = Math.log(lo) - 0.08, b = Math.log(hi) + 0.08;
+                    yOf = function (v) { return BOT - (Math.log(Math.max(v, 1e-9)) - a) / (b - a) * (BOT - TOP); };
+                    var steps = [1, 2, 5];
+                    for (var p = Math.floor(Math.log10(Math.exp(a))) - 1; p <= Math.ceil(Math.log10(Math.exp(b))); p++)
+                        steps.forEach(function (s) { var v = s * Math.pow(10, p); if (Math.log(v) >= a && Math.log(v) <= b) ticks.push(v); });
+                    if (ticks.length > 9) ticks = ticks.filter(function (v) { return /^(1|5)/.test(String(v)) || v === S0; });
+                } else {
+                    var lo2 = Math.max(0, lo - 0.06 * (hi - lo)), hi2 = hi + 0.06 * (hi - lo);
+                    yOf = function (v) { return BOT - (v - lo2) / (hi2 - lo2) * (BOT - TOP); };
+                    var raw = (hi2 - lo2) / 6, mag = Math.pow(10, Math.floor(Math.log10(raw))), st = [1, 2, 2.5, 5, 10].map(function (s) { return s * mag; }).filter(function (s) { return s >= raw; })[0];
+                    for (var v = Math.ceil(lo2 / st) * st; v <= hi2; v += st) ticks.push(v);
+                }
+                function xOf(t) { return L + t / T * (R - L); }
+
+                while (svg.firstChild) svg.removeChild(svg.firstChild);
+                el('style', {}).textContent = 'text{font-family:"IBM Plex Sans",sans-serif;font-size:14px;fill:#6b7480}';
+                var defs = el('defs', {}), cp = el('clipPath', { id: 'gbm-clip' }, defs);
+                el('rect', { x: L, y: TOP, width: R - L, height: BOT - TOP }, cp);
+
+                ticks.forEach(function (v) {
+                    var y = yOf(v);
+                    el('line', { x1: L, y1: y, x2: R, y2: y, stroke: v === S0 ? '#b9bfc4' : '#eceae4', 'stroke-width': 1 });
+                    el('text', { x: L - 8, y: y + 5, 'text-anchor': 'end' }).textContent = fr(v, v < 10 && v % 1 ? 1 : 0);
+                });
+                for (var yr = 0; yr <= T; yr += 2) {
+                    el('line', { x1: xOf(yr), y1: BOT, x2: xOf(yr), y2: BOT + 5, stroke: '#374054' });
+                    el('text', { x: xOf(yr), y: BOT + 24, 'text-anchor': 'middle' }).textContent = yr;
+                }
+                el('text', { x: R, y: BOT + 42, 'text-anchor': 'end' }).textContent = 'années';
+                el('line', { x1: L, y1: BOT, x2: R, y2: BOT, stroke: '#374054', 'stroke-width': 1.2 });
+
+                var g = el('g', { 'clip-path': 'url(#gbm-clip)' });
+                // 90 % band: S0 exp(drift t +/- 1.645 sigma sqrt t)
+                var up = [], dn = [], mean = [], med = [];
+                for (var k = 0; k <= 100; k++) {
+                    var t = k / 100 * T, x = xOf(t).toFixed(1);
+                    up.push(x + ',' + yOf(S0 * Math.exp(drift * t + z * sig * Math.sqrt(t))).toFixed(1));
+                    dn.push(x + ',' + yOf(S0 * Math.exp(drift * t - z * sig * Math.sqrt(t))).toFixed(1));
+                    mean.push(x + ',' + yOf(S0 * Math.exp(mu * t)).toFixed(1));
+                    med.push(x + ',' + yOf(S0 * Math.exp(drift * t)).toFixed(1));
+                }
+                el('polygon', { points: up.concat(dn.reverse()).join(' '), fill: '#F0B85A', 'fill-opacity': 0.16 }, g);
+
+                var below = 0;
+                for (var m = 0; m < M; m++) {
+                    var pts = [];
+                    for (var i = 0; i <= N; i += 2) pts.push(xOf(i * dt).toFixed(1) + ',' + yOf(S0 * Math.exp(drift * i * dt + sig * W[m][i])).toFixed(1));
+                    el('polyline', { points: pts.join(' '), fill: 'none', stroke: '#6f7a90', 'stroke-opacity': 0.42, 'stroke-width': 1.1, 'stroke-linejoin': 'round' }, g);
+                    if (drift * T + sig * W[m][N] < 0) below++;
+                }
+                el('polyline', { points: mean.join(' '), fill: 'none', stroke: '#BA7517', 'stroke-width': 2.6, 'stroke-dasharray': '7 5' }, g);
+                el('polyline', { points: med.join(' '), fill: 'none', stroke: '#1d2230', 'stroke-width': 2.6 }, g);
+
+                document.getElementById('gbm-e').textContent = fr(S0 * Math.exp(mu * T), 1);
+                document.getElementById('gbm-m').textContent = fr(S0 * Math.exp(drift * T), 1);
+                document.getElementById('gbm-p').textContent = fr(100 * Phi(-drift * Math.sqrt(T) / sig), 1) + ' %';
+                document.getElementById('gbm-k').textContent = below + ' sur ' + M;
+            }
+
+            draw();
+            muIn.addEventListener('input', render);
+            sigIn.addEventListener('input', render);
+            logIn.addEventListener('change', render);
+            document.getElementById('gbm-new').addEventListener('click', function () { draw(); render(); });
+            window.__gbmDraw = render;
+            var rz; window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(render, 150); });
+            render();
         })();
     </script>
 </body>
