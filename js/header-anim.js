@@ -28,14 +28,22 @@
     var SEED = 337, seed = SEED;                                   // chosen for a pleasant path; the curve is pure GARCH
     function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
     function gauss() { var u = 0, v = 0; while (!u) u = rnd(); while (!v) v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+    // Student t with NU degrees of freedom, rescaled to unit variance (a raw t_nu has variance
+    // nu / (nu - 2)), so that sigma_t stays the conditional volatility: T = Z / sqrt(chi2_nu / nu).
+    function student() {
+        var z = gauss(), c = 0;
+        for (var k = 0; k < NU; k++) { var g = gauss(); c += g * g; }
+        return z / Math.sqrt(c / NU) * Math.sqrt((NU - 2) / NU);
+    }
 
-    // Returns follow a GARCH(1,1): sigma2 = omega + alpha * eps^2 + beta * sigma2,
-    // so calm and agitated periods cluster as on real markets (long-run daily vol 1.3 %).
-    var MU = 0.0006, VOL = 0.013, ALPHA = 0.10, BETA = 0.86, OMEGA = VOL * VOL * (1 - ALPHA - BETA);
+    // Returns follow a GARCH(1,1) with Student-t innovations: sigma2 = omega + alpha * eps^2 + beta * sigma2,
+    // so calm and agitated periods cluster and the tails are fat, as on real markets (long-run daily vol 1.3 %).
+    // NU = 6 keeps the fourth moment finite: beta^2 + 2 alpha beta + kappa alpha^2 = 0.97 < 1, kappa = 3 (nu - 2) / (nu - 4) = 6.
+    var MU = 0.0006, VOL = 0.013, ALPHA = 0.10, BETA = 0.86, NU = 6, OMEGA = VOL * VOL * (1 - ALPHA - BETA);
     var P = [], V = [], last = 100, s2, eps, lo, hi;
     function step() {
         s2 = OMEGA + ALPHA * eps * eps + BETA * s2;
-        var sig = Math.sqrt(s2); eps = sig * gauss();
+        var sig = Math.sqrt(s2); eps = sig * student();
         var r = MU + eps; last *= Math.exp(r); P.push(last);
         V.push((0.5 * sig + Math.abs(r)) * (0.6 + 0.8 * rnd()));   // volume rises with volatility
     }
@@ -84,10 +92,10 @@
         // One grid row per equation (same pitch as every other line, see css/styles.css):
         // left-hand sides are right-aligned in their own column so the "=" signs line up.
         [['r_t', '\\ln(P_t/P_{t-1}) = \\mu + \\varepsilon_t'],
-         ['\\varepsilon_t', '\\sigma_t\\, z_t, \\quad z_t \\sim \\mathcal{N}(0,1)'],
+         ['\\varepsilon_t', '\\sigma_t\\, z_t, \\quad z_t \\sim t_\\nu'],
          ['\\sigma_t^2', '\\omega + \\alpha\\, \\varepsilon_{t-1}^2 + \\beta\\, \\sigma_{t-1}^2']
         ].forEach(function (e) { row(e[0], 'lm-lhs'); row('{} = ' + e[1], 'lm-rhs'); });
-        row('\\alpha = ' + ALPHA.toFixed(2) + ',\\;\\; \\beta = ' + BETA.toFixed(2) + ',\\;\\; \\mu = ' + (MU * 100).toFixed(2) + '\\,\\%,\\;\\; \\sigma_\\infty = ' + (VOL * 100).toFixed(2) + '\\,\\%');
+        row('\\alpha = ' + ALPHA.toFixed(2) + ',\\;\\; \\beta = ' + BETA.toFixed(2) + ',\\;\\; \\nu = ' + NU + ',\\;\\; \\mu = ' + (MU * 100).toFixed(2) + '\\,\\%,\\;\\; \\sigma_\\infty = ' + (VOL * 100).toFixed(2) + '\\,\\%');
         sigEl = row('', 'lm-row lm-sigma');
         lead.appendChild(model);
     }
