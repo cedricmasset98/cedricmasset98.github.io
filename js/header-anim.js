@@ -1,5 +1,5 @@
 /* Animated header: a gold price curve drawn live on a slate background.
-   The static image (images/background4.jpg, set in css/styles.css) stays as fallback. */
+   The CSS gradient behind it (css/styles.css) is the fallback, so no image is downloaded. */
 (function () {
     var lead = document.getElementById('lead');
     if (!lead || !window.requestAnimationFrame) return;

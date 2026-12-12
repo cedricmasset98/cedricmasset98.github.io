@@ -282,9 +282,7 @@ footer {
 	height: 100vh;
 	min-height: 500px;
 	max-height: 1080px;
-	background: url(../images/background4.jpg);
-	background-size: cover;
-	background-position: center bottom;
+	background: linear-gradient(#10131b, #2e3546);   /* same colours as the canvas, shown until it draws or if JS is off */
 	padding: 15px;
 	overflow: hidden
 }
