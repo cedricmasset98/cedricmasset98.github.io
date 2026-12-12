@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arbitrage de forwards</title>
+<meta name="claude:search" content="Calculatrice d'arbitrage de contrats forward fondée sur le modèle de coût de portage (cost of carry). On saisit le prix au comptant, le forward de marché, l'échéance, les taux, les revenus, les coûts de stockage ou le taux étranger dans une barre latérale ; la page vérifie les conditions de non-arbitrage, trace les zones d'arbitrage selon l'échéance et détaille les étapes du cash-and-carry ou du reverse cash-and-carry. Mise en page académique sobre, titres à empattements, onglets numérotés et figures légendées.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#131518);--ink:light-dark(#111111,#ececec);--mute:light-dark(#5f6368,#a6aab0);--line:light-dark(#dcdfe3,#33373d);--soft:light-dark(#f6f7f8,#1c1f23);--card:var(--bg);--red:light-dark(#d62728,#ff6b6b);--blue:light-dark(#1f6fd1,#64a8f5);--acc:var(--red);--link:light-dark(#1a56b0,#86b6ff);--cc:light-dark(#fbe1e1,#46211f);--rc:light-dark(#dde9f8,#1b2e45);--zone:var(--bg);--field:var(--bg)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.serif{font-family:"Source Serif 4",Georgia,serif;margin:0}
+a{color:var(--link)}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.scroll{overflow-x:auto}
+[hidden]{display:none!important}
+.cap{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.top{border-bottom:1px solid var(--line)}
+.hd{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;padding:18px max(16px,1.6vw) 0}
+.hd h1{font-size:clamp(26px,3vw,32px);font-weight:600;line-height:1.1}
+.by{margin:6px 0 0;font:italic 16px "Source Serif 4",Georgia,serif;color:var(--mute)}
+.links{display:flex;gap:20px;font-size:14px;padding-top:8px}
+.tabs{display:flex;gap:4px;padding:14px max(16px,1.6vw) 0}
+.tabs a{flex:none;display:block;padding:10px 14px 12px;color:var(--mute);text-decoration:none;font-size:16px;border-bottom:2px solid transparent}
+.tabs a:first-child{padding-left:0}
+.tabs a span{font-size:13px;margin-right:4px}
+.tabs a[aria-current=page]{color:var(--ink);font-weight:600;border-bottom-color:var(--ink)}
+</style>
+<header class="top">
+  <div class="hd">
+    <div><h1>Arbitrage de forwards</h1><p class="by">Prix à terme, coût de portage et stratégies d'arbitrage · Cédric Masset</p></div>
+    <nav class="links"><a href="https://cedricmasset.ch">cedricmasset.ch</a></nav>
+  </div>
+  <nav class="tabs scroll" aria-label="Sections">
+    <a href="#diagnostic" id="tb-diagnostic"><span>1.</span> Diagnostic</a>
+    <a href="#zones" id="tb-zones"><span>2.</span> Zones d'arbitrage</a>
+    <a href="#strategie" id="tb-strategie"><span>3.</span> Stratégie</a>
+    <a href="#formules" id="tb-formules"><span>4.</span> Formules</a>
+  </nav>
+</header>
+
+<style>
+.app{display:grid;grid-template-columns:minmax(0,1fr);gap:28px;padding:22px max(16px,1.6vw) 40px}
+@media(min-width:900px){.app{grid-template-columns:270px minmax(0,1fr);gap:32px}}
+aside{display:flex;flex-direction:column;gap:20px}
+.grp{display:flex;flex-direction:column;gap:8px}
+.grp+.grp{border-top:1px solid var(--line);padding-top:16px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-height:38px;padding:6px 13px;border-radius:999px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 10px}
+.f{display:flex;flex-direction:column;gap:4px}
+.f.full{grid-column:1/-1}
+.f label{font-size:13px;color:var(--mute)}
+.f input,.f select,.fr input{min-height:40px;font-size:16px;padding:6px 10px;border-radius:4px;border:1px solid var(--line);background:var(--field);width:100%}
+.chk{display:flex;align-items:flex-start;gap:9px;font-size:14px;cursor:pointer;grid-column:1/-1;line-height:1.35;padding:4px 0}
+.chk input{width:18px;height:18px;margin:1px 0 0;accent-color:var(--ink);flex:none}
+.flows{display:grid;gap:8px}
+.fr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 40px;gap:8px;align-items:end}
+.x,.add{min-height:40px;border-radius:4px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
+.add{padding:6px 12px;justify-self:start;font-size:14px}
+.hint{font-size:13px;color:var(--mute);margin:0;font-style:italic}
+</style>
+<div class="app">
+<aside aria-label="Paramètres">
+  <div class="grp">
+    <div class="cap">Sous-jacent</div>
+    <div class="seg" id="seg" role="group" aria-label="Type de sous-jacent">
+      <button data-type="none">Sans revenu</button>
+      <button data-type="div">Revenus discrets</button>
+      <button data-type="yield">Rendement continu</button>
+      <button data-type="com">Matière première</button>
+    </div>
+    <div class="f"><label for="preset">Exemple</label>
+      <select id="preset">
+        <option value="">Choisir un exemple…</option>
+        <option value="0">Action sans dividende, forward trop cher</option>
+        <option value="1">Action avec dividende, forward trop bon marché</option>
+        <option value="2">Indice à rendement continu</option>
+        <option value="4">Or avec coûts de stockage</option>
+        <option value="5">Pétrole, actif de consommation</option>
+        <option value="6">Action avec frictions (bande de non-arbitrage)</option>
+      </select></div>
+    <p class="hint">Exemples fictifs, à but pédagogique.</p>
+  </div>
+
+  <div class="grp">
+    <div class="cap">Marché</div>
+    <div class="grid">
+      <div class="f"><label for="S">Comptant S<sub>0</sub> <span class="ul"></span></label><input id="S" data-k="S" type="number" step="any" inputmode="decimal"></div>
+      <div class="f"><label for="F">Forward coté F <span class="ul"></span></label><input id="F" data-k="F" type="number" step="any" inputmode="decimal"></div>
+      <div class="f"><label for="T">Échéance T (ans)</label><input id="T" data-k="T" type="number" step="any" min="0" inputmode="decimal"></div>
+      <div class="f"><label for="N" id="Nlab">Quantité (unités)</label><input id="N" data-k="N" type="number" step="any" min="0" inputmode="decimal"></div>
+      <div class="f" data-for="fx"><label for="dc">Devise domestique</label><input id="dc" data-k="dc" type="text" maxlength="5"></div>
+      <div class="f" data-for="fx"><label for="fc">Devise étrangère</label><input id="fc" data-k="fc" type="text" maxlength="5"></div>
+    </div>
+  </div>
+
+  <div class="grp">
+    <div class="cap">Taux et portage</div>
+    <div class="grid">
+      <div class="f"><label for="r" id="rlab">Taux sans risque r (%)</label><input id="r" data-k="r" type="number" step="any" inputmode="decimal"></div>
+      <div class="f"><label for="conv">Capitalisation</label>
+        <select id="conv" data-k="conv"><option value="cont">Continue</option><option value="ann">Annuelle</option><option value="simp">Simple</option></select></div>
+      <div class="f" data-for="yield"><label for="q">Rendement q (%)</label><input id="q" data-k="q" type="number" step="any" inputmode="decimal"></div>
+      <div class="f" data-for="fx"><label for="rf">Taux étranger r<sub>f</sub> (%)</label><input id="rf" data-k="rf" type="number" step="any" inputmode="decimal"></div>
+      <div class="f" data-for="com"><label for="sm">Stockage</label>
+        <select id="sm" data-k="sm"><option value="fix">Montants datés</option><option value="prop">Taux u</option></select></div>
+      <div class="f" data-for="com" id="ubox"><label for="u">Taux de stockage u (%)</label><input id="u" data-k="u" type="number" step="any" inputmode="decimal"></div>
+      <label class="chk" data-for="com"><input type="checkbox" id="cons" data-k="cons"> Actif de consommation (le stock n'est pas vendu pour arbitrer)</label>
+      <label class="chk" data-for="com"><input type="checkbox" id="stk" data-k="stk"> Reverse depuis un stock détenu (stockage économisé)</label>
+    </div>
+  </div>
+
+  <div class="grp" data-for="div" id="divbox">
+    <div class="cap">Revenus connus</div>
+    <div class="flows" id="divfl"></div>
+    <button class="add" id="divadd" type="button">Ajouter un revenu</button>
+    <p class="hint">Date en années ; seuls les flux avec 0 &lt; t ≤ T comptent.</p>
+  </div>
+  <div class="grp" id="stobox">
+    <div class="cap">Coûts de stockage</div>
+    <div class="flows" id="stofl"></div>
+    <button class="add" id="stoadd" type="button">Ajouter un coût</button>
+    <p class="hint">Montant par unité payé à la date t (en années).</p>
+  </div>
+
+  <div class="grp">
+    <div class="cap">Frictions</div>
+    <label class="chk"><input type="checkbox" id="fr" data-k="fr"> Taux d'emprunt et de prêt distincts, coûts de transaction</label>
+    <div class="grid" id="frbox">
+      <div class="f"><label for="rb">Emprunt r<sub>b</sub> (%)</label><input id="rb" data-k="rb" type="number" step="any" inputmode="decimal"></div>
+      <div class="f"><label for="rl">Prêt r<sub>l</sub> (%)</label><input id="rl" data-k="rl" type="number" step="any" inputmode="decimal"></div>
+      <div class="f full"><label for="tc">Coût de transaction au comptant (%)</label><input id="tc" data-k="tc" type="number" step="any" min="0" inputmode="decimal"></div>
+    </div>
+  </div>
+</aside>
+
+<style>
+main{display:flex;flex-direction:column;gap:22px}
+.verdict{border-top:1px solid var(--ink);padding-top:12px}
+.verdict .tag{font:700 20px/1.3 "Source Serif 4",Georgia,serif}
+.verdict h2{display:inline;font-size:20px;font-weight:400;line-height:1.3}
+.verdict h2::before{content:" · "}
+.verdict.hot .tag{color:var(--red)}
+.verdict p{margin:8px 0 0;max-width:80ch}
+.err{border-left:3px solid var(--red);padding:8px 14px;background:var(--soft)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px 28px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.kpi span{display:block;font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.kpi strong{font:400 24px/1.25 "Source Serif 4",Georgia,serif}
+.kpi.hot strong{color:var(--red)}
+figure{margin:0}
+figcaption{font:16px/1.45 "Source Serif 4",Georgia,serif;margin-bottom:10px;max-width:90ch}
+.axis{position:relative;height:150px;margin:6px 4px 0}
+.track{position:absolute;left:0;right:0;top:74px;height:2px;background:var(--line)}
+.zone{position:absolute;top:60px;height:30px;background:var(--bg);border:1.5px solid var(--ink);min-width:3px}
+.tick{position:absolute;top:52px;width:1.5px;height:46px;background:var(--ink)}
+.mk{position:absolute;top:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center}
+.mk b{font-size:14px;font-weight:600;white-space:nowrap}
+.mk i{display:block;width:2px;height:60px;background:var(--ink);margin-top:4px}
+.mk i::after{content:"";display:block;width:12px;height:12px;border-radius:50%;background:var(--ink);margin:54px 0 0 -5px}
+.bl{position:absolute;top:104px;font-size:13px;color:var(--mute);white-space:nowrap;line-height:1.3}
+.bl strong{display:block;color:var(--ink);font:400 15px "Source Serif 4",Georgia,serif}
+.regions{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:var(--mute);flex-wrap:wrap;margin-top:4px}
+.regions span:first-child{color:var(--blue)}.regions span:last-child{color:var(--red)}
+.legend{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 22px;font-size:13px;color:var(--mute);margin-bottom:6px}
+.legend i{display:inline-block;vertical-align:middle;margin-right:7px}
+.legend .ln{width:22px;height:2px}
+.legend .sw{width:22px;height:11px}
+#chart{display:block;width:100%}
+#chart text{font:13px Inter,system-ui,sans-serif;fill:var(--mute)}
+#chart text.zl{font-weight:600;font-size:13.5px;fill:var(--ink)}
+#chart text.mkl{font-weight:600;font-size:14px;fill:var(--ink)}
+#chart .halo{paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.note{font-size:14px;color:var(--mute);max-width:85ch;margin:0}
+.lead{margin:0;max-width:85ch}
+.dates{display:grid;gap:22px 28px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.date{border-top:1px solid var(--ink);padding-top:10px}
+.date h3{font-size:18px;font-weight:600;margin-bottom:4px}
+table{width:100%;border-collapse:collapse}
+td,th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+td.v,th.v{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.tot td{border-bottom:0;font-weight:600}
+tr.tot.hot td.v{color:var(--red);font-size:17px}
+.nost{border-top:1px solid var(--ink);padding-top:12px;max-width:85ch}
+.nost p{margin:0}.nost p+p{margin-top:10px}
+.cols{display:grid;gap:28px;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr))}
+.eq{background:var(--soft);padding:16px 18px;font:18px/1.9 "Source Serif 4",Georgia,serif}
+.eq div+div{border-top:1px solid var(--line);margin-top:8px;padding-top:8px}
+.eq small{display:block;font:13px/1.45 Inter,system-ui,sans-serif;color:var(--mute)}
+.rules{margin:0;padding-left:20px}
+.rules li{margin-bottom:9px}
+h2.sec{font-size:22px;font-weight:600}
+</style>
+<main aria-live="polite">
+  <div class="verdict" id="verdict"></div>
+  <div class="kpis" id="kpis"></div>
+
+  <section id="tab-diagnostic">
+    <figure>
+      <figcaption><b>Figure 1.1</b> — Position du forward coté par rapport aux bornes de non-arbitrage à l'échéance T.</figcaption>
+      <div class="axis" id="axis"></div>
+      <div class="regions"><span>← trop bon marché : reverse cash-and-carry</span><span>trop cher : cash-and-carry →</span></div>
+    </figure>
+  </section>
+
+  <section id="tab-zones" hidden>
+    <figure>
+      <figcaption id="cap2"></figcaption>
+      <div class="legend">
+        <span><i class="ln" style="background:var(--red)"></i>Borne supérieure (cash-and-carry)</span>
+        <span><i class="ln" style="background:var(--blue)"></i>Borne inférieure (reverse)</span>
+        <span><i class="sw" style="background:var(--cc)"></i>F trop cher</span>
+        <span><i class="sw" style="background:var(--rc)"></i>F trop bas</span>
+        <span><i class="ln" style="width:10px;height:10px;border-radius:50%;background:var(--ink)"></i>Forward coté</span>
+      </div>
+      <svg id="chart" role="img" aria-label="Zones d'arbitrage et de non-arbitrage en fonction de l'échéance"></svg>
+    </figure>
+  </section>
+
+  <section id="tab-strategie" hidden>
+    <h2 class="sec" id="sth">Étapes de l'arbitrage</h2>
+    <p class="lead" id="stlead" style="margin:6px 0 18px"></p>
+    <div id="stbody"></div>
+  </section>
+
+  <section id="tab-formules" hidden>
+    <div class="cols">
+      <div class="eq" id="eq"></div>
+      <ul class="rules">
+        <li><strong>Cash-and-carry</strong> si F &gt; borne supérieure : on achète le sous-jacent au comptant en empruntant, on le porte jusqu'à T et on le livre via un forward vendeur.</li>
+        <li><strong>Reverse cash-and-carry</strong> si F &lt; borne inférieure : on emprunte le sous-jacent, on le vend au comptant, on place le produit et on rachète à terme pour le restituer.</li>
+        <li>Sans frictions, les deux bornes coïncident avec F<sub>0</sub>. Avec frictions, on emprunte à r<sub>b</sub>, on prête à r<sub>l</sub> et le coût de transaction c renchérit l'achat (S<sub>0</sub>(1+c)) ou réduit le produit de la vente (S<sub>0</sub>(1−c)).</li>
+        <li>Coûts de stockage : seul le cash-and-carry les supporte, car l'arbitrageur détient l'actif jusqu'à T ; le vendeur à découvert ne les économise pas. Même sans frictions, on obtient donc une bande : S<sub>0</sub>·capitalisation ≤ F ≤ (S<sub>0</sub>+U)·capitalisation. Si l'on vend depuis un stock détenu, le stockage est économisé et les deux bornes se rejoignent.</li>
+        <li>Pour un actif de consommation, seule la borne supérieure est contraignante. Un forward plus bas que le coût de portage complet révèle un rendement d'opportunité (convenience yield).</li>
+        <li>Le taux repo implicite est le taux r qui égalise F<sub>0</sub> et le forward coté.</li>
+      </ul>
+    </div>
+    <p class="note" style="margin-top:18px">Hypothèses : pas de risque de contrepartie, vente à découvert possible pour les actifs de placement, revenus et coûts certains.</p>
+  </section>
+</main>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const DEF={type:'none',conv:'cont',S:40,F:43,T:0.25,r:5,N:1,q:3,rf:2,dc:'CHF',fc:'EUR',sm:'fix',u:2,cons:false,stk:false,fr:false,rb:5.5,rl:4.5,tc:0.1,div:[{t:0.3333,a:1}],sto:[{t:0.5,a:3},{t:1,a:3}]};
+const PRESETS=[
+ {type:'none',S:40,F:43,T:0.25,r:5,fr:false},
+ {type:'div',S:50,F:51,T:0.75,r:8,div:[{t:0.3333,a:1}],fr:false},
+ {type:'yield',S:12000,F:11950,T:0.5,r:1,q:3,N:10,fr:false},
+ {type:'fx',S:0.93,F:0.93,T:1,r:0.25,rf:2,dc:'CHF',fc:'EUR',N:1000000,fr:false},
+ {type:'com',S:2600,F:2680,T:1,r:4,sm:'fix',sto:[{t:0.5,a:3},{t:1,a:3}],cons:false,N:100,fr:false},
+ {type:'com',S:70,F:69,T:0.5,r:4,sm:'prop',u:2,cons:true,N:1000,fr:false},
+ {type:'none',S:40,F:40.9,T:0.5,r:4,fr:true,rb:5,rl:3.5,tc:0.2,N:100}
+];
+let st;
+try{st=Object.assign({},DEF,JSON.parse(localStorage.getItem('fwdarb1')||'{}'))}catch(e){st=Object.assign({},DEF)}
+if(st.type==='fx')st.type='none';
+const save=()=>{try{localStorage.setItem('fwdarb1',JSON.stringify(st))}catch(e){}};
+
+const G=(r,t)=>st.conv==='cont'?Math.exp(r*t):st.conv==='ann'?Math.pow(1+r,t):1+r*t;
+const Gi=(x,t)=>st.conv==='cont'?Math.log(x)/t:st.conv==='ann'?Math.pow(x,1/t)-1:(x-1)/t;
+const pv=(fl,r)=>fl.reduce((s,f)=>s+f.a/G(r,f.t),0);
+let dec=4;
+const nf=(x,d=dec)=>new Intl.NumberFormat('fr-CH',{minimumFractionDigits:d,maximumFractionDigits:d}).format(x);
+const sg=x=>x===0?'0':(x>0?'+':'−')+nf(Math.abs(x));
+const pf=x=>nf(x*100,3)+' %';
+const tf=t=>nf(t,4).replace(/0+$/,'').replace(/[.,]$/,'');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+let last=null;
+const svg=$('chart');
+const nice=x=>{const e=Math.pow(10,Math.floor(Math.log10(x))),m=x/e;return (m<1.5?1:m<3?2:m<7?5:10)*e};
+function draw(){
+ if(!last){svg.innerHTML='';svg.removeAttribute('height');return}
+ const {p,rB,rL,c,cons}=last;
+ const W=svg.clientWidth||640,sm=W<560,H=sm?290:360;
+ svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('height',H);
+ const L=sm?50:66,R=sm?58:86,Tp=26,B=40;
+ const Tm=Math.max(p.T*1.6,p.T+0.25),n=160,pts=[];
+ for(let i=0;i<=n;i++){const t=Tm*i/n,q=Object.assign({},p,{T:t,fl:p.all.filter(f=>f.t>0&&f.t<=t)}),b=bounds(q,rB,rL,c);pts.push([t,Math.max(b.hi,b.lo),Math.min(b.hi,b.lo)])}
+ let y0=Math.min(p.F,...pts.map(q=>q[2])),y1=Math.max(p.F,...pts.map(q=>q[1]));
+ const pad=(y1-y0)*0.3||p.S*0.02;y0-=pad;y1+=pad;
+ const X=t=>L+t/Tm*(W-L-R),Y=v=>Tp+(1-(v-y0)/(y1-y0))*(H-Tp-B),f1=v=>v.toFixed(1);
+ const line=k=>pts.map((q,i)=>(i?'L':'M')+f1(X(q[0]))+','+f1(Y(q[k]))).join('');
+ const back=k=>pts.slice().reverse().map(q=>'L'+f1(X(q[0]))+','+f1(Y(q[k]))).join('');
+ const xe=f1(X(Tm)),x0=f1(X(0)),yb=H-B;
+ let s='';
+ // grille et axes
+ const ys=nice((y1-y0)/5),yd=Math.max(0,-Math.floor(Math.log10(ys)));
+ for(let v=Math.ceil(y0/ys)*ys;v<=y1;v+=ys){const y=f1(Y(v));s+=`<line x1="${x0}" x2="${xe}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-width="1"/><text x="${L-8}" y="${+y+4}" text-anchor="end">${nf(v,yd)}</text>`}
+ const xs=nice(Tm/5),xd=Math.max(0,-Math.floor(Math.log10(xs)));
+ for(let t=0;t<=Tm+1e-9;t+=xs){const x=f1(X(t));s+=`<line x1="${x}" x2="${x}" y1="${yb}" y2="${yb+5}" stroke="var(--mute)"/><text x="${x}" y="${yb+20}" text-anchor="middle">${nf(t,xd)}</text>`}
+ // zones
+ s+=`<path d="M${x0},${Tp}${line(1).replace('M','L')}L${xe},${Tp}Z" fill="var(--cc)"/>`;
+ s+=`<path d="M${x0},${yb}${line(2).replace('M','L')}L${xe},${yb}Z" fill="${cons?'var(--card)':'var(--rc)'}"/>`;
+ s+=`<path d="${line(1)}${back(2)}Z" fill="var(--zone)"/>`;
+ s+=`<path d="${line(1)}" fill="none" stroke="var(--red)" stroke-width="2"/><path d="${line(2)}" fill="none" stroke="var(--blue)" stroke-width="2"${cons?' stroke-dasharray="5 4"':''}/>`;
+ s+=`<line x1="${x0}" x2="${xe}" y1="${yb}" y2="${yb}" stroke="var(--mute)"/><line x1="${x0}" x2="${x0}" y1="${Tp}" y2="${yb}" stroke="var(--mute)"/>`;
+ s+=`<text x="${xe}" y="${H-4}" text-anchor="end">Échéance (années)</text><text x="${L}" y="16">Prix forward${st.type==='fx'?' ('+esc(st.dc)+' par '+esc(st.fc)+')':''}</text>`;
+ // étiquettes de zones, placées du côté où la courbe laisse de la place
+ const up=pts[n][1]>=pts[0][1],dn=pts[n][2]>=pts[0][2];
+ s+=`<text class="zl halo" x="${up?+x0+12:+xe-12}" y="${Tp+22}" text-anchor="${up?'start':'end'}">Cash-and-carry : F trop cher</text>`;
+ s+=`<text class="zl halo" x="${dn?+xe-12:+x0+12}" y="${yb-12}" text-anchor="${dn?'end':'start'}">${cons?'Pas d\'arbitrage : convenience yield':'Reverse cash-and-carry : F trop bas'}</text>`;
+ const k=Math.round(n*0.88),gap=Y(pts[k][2])-Y(pts[k][1]);
+ if(gap>22)s+=`<text class="zl" x="${f1(X(pts[k][0]))}" y="${f1((Y(pts[k][1])+Y(pts[k][2]))/2+5)}" text-anchor="middle">Pas d'arbitrage</text>`;
+ // libellés des courbes à droite
+ let yh=Y(pts[n][1]),yl=Y(pts[n][2]);
+ if(yl-yh<1)s+=`<text x="${+xe+6}" y="${f1(yh+4)}">F₀(T)</text>`;
+ else{if(yl-yh<16){const m=(yh+yl)/2;yh=m-8;yl=m+8}s+=`<text x="${+xe+6}" y="${f1(yh+4)}">F sup(T)</text><text x="${+xe+6}" y="${f1(yl+4)}">F inf(T)</text>`}
+ // forward coté
+ const mx=X(p.T),my=Y(p.F),right=mx<W-R-130;
+ s+=`<line x1="${f1(mx)}" x2="${f1(mx)}" y1="${Tp}" y2="${yb}" stroke="var(--mute)" stroke-dasharray="3 4"/>`;
+ s+=`<circle cx="${f1(mx)}" cy="${f1(my)}" r="6" fill="var(--ink)" stroke="var(--bg)" stroke-width="2"/>`;
+ s+=`<text class="mkl halo" x="${f1(mx+(right?12:-12))}" y="${f1(my-10)}" text-anchor="${right?'start':'end'}">F marché ${nf(p.F)}</text>`;
+ svg.innerHTML=s;
+}
+
+function bounds(p,rB,rL,c){
+ const S=p.S,T=p.T;let hi,lo,x={};
+ if(p.type==='none'){hi=S*(1+c)*G(rB,T);lo=S*(1-c)*G(rL,T)}
+ else if(p.type==='div'){const Ib=pv(p.fl,rB),Il=pv(p.fl,rL);hi=(S*(1+c)-Ib)*G(rB,T);lo=(S*(1-c)-Il)*G(rL,T);x={Ib,Il}}
+ else if(p.type==='yield'){hi=S*(1+c)*G(rB,T)/G(p.q,T);lo=S*(1-c)*G(rL,T)/G(p.q,T)}
+ else if(p.type==='fx'){hi=S*(1+c)*G(rB,T)/G(p.rf,T);lo=S*(1-c)*G(rL,T)/G(p.rf,T)}
+ else if(p.sm==='fix'){const Ub=pv(p.fl,rB),Ul=pv(p.fl,rL);hi=(S*(1+c)+Ul)*G(rB,T);lo=(S*(1-c)+(p.stk?Ub:0))*G(rL,T);x={Ub,Ul}}
+ else{hi=S*(1+c)*G(p.u,T)*G(rB,T);lo=S*(1-c)*(p.stk?G(p.u,T):1)*G(rL,T)}
+ return Object.assign({hi,lo},x);
+}
+function repo(p){
+ const f=r=>bounds(p,r,r,0).hi-p.F;
+ let a=st.conv==='ann'?-0.99:st.conv==='simp'?Math.max(-0.99,-1/p.T+1e-6):-1,b=2;
+ let fa=f(a),fb=f(b);if(!isFinite(fa)||!isFinite(fb)||fa*fb>0)return null;
+ for(let i=0;i<200;i++){const m=(a+b)/2,fm=f(m);if(fa*fm<=0){b=m}else{a=m;fa=fm}}
+ return (a+b)/2;
+}
+
+function steps(m,p,rB,rL,c,b){
+ const S=p.S,F=p.F,T=p.T,R=[],add=(t,a,v)=>R.push({t,a,v}),n6=x=>nf(x,6);
+ const RB=st.fr?'r<sub>b</sub>':'r',RL=st.fr?'r<sub>l</sub>':'r',dc=esc(st.dc||'DOM'),fc=esc(st.fc||'FOR'),cc=c?' (coût de transaction inclus)':'';
+ const fwS=`Vendre le forward : livrer 1 unité à T contre ${nf(F)}`,fwL=`Acheter le forward : recevoir 1 unité à T contre ${nf(F)}`;
+ if(m==='cc'){
+  if(p.type==='none'){const A=S*(1+c);
+   add(0,'Acheter 1 unité au comptant'+cc,-A);add(0,`Emprunter ${nf(A)} à ${RB} jusqu'à T`,A);add(0,fwS,0);
+   add(T,'Livrer l\'unité et encaisser le prix forward',F);add(T,'Rembourser l\'emprunt avec intérêts',-A*G(rB,T))}
+  else if(p.type==='div'){const A=S*(1+c);add(0,'Acheter 1 unité au comptant'+cc,-A);
+   p.fl.forEach(f=>{const L=f.a/G(rB,f.t);add(0,`Emprunter ${nf(L)} à ${RB} jusqu'à t = ${tf(f.t)} (remboursé par le revenu)`,L);add(f.t,`Encaisser le revenu de ${nf(f.a)}`,f.a);add(f.t,'Rembourser cet emprunt',-f.a)});
+   const B=A-b.Ib;add(0,`Emprunter le solde ${nf(B)} à ${RB} jusqu'à T`,B);add(0,fwS,0);
+   add(T,'Livrer l\'unité et encaisser le prix forward',F);add(T,'Rembourser l\'emprunt du solde avec intérêts',-B*G(rB,T))}
+  else if(p.type==='yield'){const x=1/G(p.q,T),A=S*(1+c)*x;
+   add(0,`Acheter ${n6(x)} unité au comptant${cc}`,-A);add(0,`Emprunter ${nf(A)} à ${RB} jusqu'à T`,A);add(0,fwS,0);
+   add(-1,'Réinvestir chaque revenu dans le sous-jacent : la position atteint 1 unité à T',null);
+   add(T,'Livrer 1 unité et encaisser le prix forward',F);add(T,'Rembourser l\'emprunt avec intérêts',-A*G(rB,T))}
+  else if(p.type==='fx'){const x=1/G(p.rf,T),A=S*(1+c)*x;
+   add(0,`Emprunter ${nf(A)} ${dc} à ${RB} jusqu'à T`,A);add(0,`Acheter ${n6(x)} ${fc} au comptant${cc}`,-A);add(0,`Placer les ${fc} à r<sub>f</sub> jusqu'à T`,0);add(0,`Vendre 1 ${fc} à terme à ${nf(F)} ${dc}`,0);
+   add(T,`Le placement rend 1 ${fc}, livré contre ${nf(F)} ${dc}`,F);add(T,`Rembourser l'emprunt en ${dc} avec intérêts`,-A*G(rB,T))}
+  else if(p.sm==='fix'){const A=S*(1+c);add(0,'Acheter 1 unité au comptant'+cc,-A);
+   p.fl.forEach(f=>{const L=f.a/G(rL,f.t);add(0,`Placer ${nf(L)} à ${RL} jusqu'à t = ${tf(f.t)} pour payer le stockage`,-L);add(f.t,'Récupérer ce placement',f.a);add(f.t,`Payer le stockage de ${nf(f.a)}`,-f.a)});
+   const B=A+b.Ul;add(0,`Emprunter ${nf(B)} à ${RB} jusqu'à T`,B);add(0,fwS,0);
+   add(T,'Livrer l\'unité et encaisser le prix forward',F);add(T,'Rembourser l\'emprunt avec intérêts',-B*G(rB,T))}
+  else{const x=G(p.u,T),A=S*(1+c)*x;
+   add(0,`Acheter ${n6(x)} unité au comptant${cc}`,-A);add(0,`Emprunter ${nf(A)} à ${RB} jusqu'à T`,A);add(0,fwS,0);
+   add(-1,'Le stockage proportionnel (taux u) consomme la différence : il reste 1 unité à T',null);
+   add(T,'Livrer 1 unité et encaisser le prix forward',F);add(T,'Rembourser l\'emprunt avec intérêts',-A*G(rB,T))}
+ }else{
+  if(p.type==='none'){const A=S*(1-c);
+   add(0,'Emprunter 1 unité du sous-jacent auprès d\'un prêteur de titres (à restituer à T)',0);add(0,'Vendre cette unité au comptant (vente à découvert)'+cc,A);add(0,`Prêter ${nf(A)} à ${RL} jusqu'à T`,-A);add(0,fwL,0);
+   add(T,'Récupérer le prêt avec intérêts',A*G(rL,T));add(T,'Payer le prix forward, recevoir l\'unité et la restituer au prêteur du titre',-F)}
+  else if(p.type==='div'){const A=S*(1-c);add(0,'Emprunter 1 unité du sous-jacent auprès d\'un prêteur de titres (à restituer à T)',0);add(0,'Vendre cette unité au comptant (vente à découvert)'+cc,A);
+   p.fl.forEach(f=>{const L=f.a/G(rL,f.t);add(0,`Prêter ${nf(L)} à ${RL} jusqu'à t = ${tf(f.t)}`,-L);add(f.t,'Récupérer ce prêt',f.a);add(f.t,`Verser le revenu de ${nf(f.a)} au prêteur du titre`,-f.a)});
+   const B=A-b.Il;add(0,`Prêter le solde ${nf(B)} à ${RL} jusqu'à T`,-B);add(0,fwL,0);
+   add(T,'Récupérer le prêt du solde avec intérêts',B*G(rL,T));add(T,'Payer le prix forward, recevoir l\'unité et la restituer',-F)}
+  else if(p.type==='yield'){const x=1/G(p.q,T),A=S*(1-c)*x;
+   add(0,`Emprunter ${n6(x)} unité du sous-jacent auprès d'un prêteur de titres`,0);add(0,`Vendre ces unités au comptant (vente à découvert)${cc}`,A);add(0,`Prêter ${nf(A)} à ${RL} jusqu'à T`,-A);add(0,fwL,0);
+   add(-1,'Payer les revenus dus en vendant à découvert des unités supplémentaires : la dette atteint 1 unité à T',null);
+   add(T,'Récupérer le prêt avec intérêts',A*G(rL,T));add(T,'Payer le prix forward, recevoir 1 unité et la restituer',-F)}
+  else if(p.type==='fx'){const x=1/G(p.rf,T),A=S*(1-c)*x;
+   add(0,`Emprunter ${n6(x)} ${fc} à r<sub>f</sub> jusqu'à T`,0);add(0,`Les convertir au comptant en ${dc}${cc}`,A);add(0,`Prêter ${nf(A)} ${dc} à ${RL} jusqu'à T`,-A);add(0,`Acheter 1 ${fc} à terme à ${nf(F)} ${dc}`,0);
+   add(T,`Récupérer le prêt en ${dc} avec intérêts`,A*G(rL,T));add(T,`Payer ${nf(F)} ${dc}, recevoir 1 ${fc} et rembourser l'emprunt en ${fc}`,-F)}
+  else if(!p.stk){const A=S*(1-c);
+   add(0,'Emprunter 1 unité de la marchandise auprès d\'un prêteur (à restituer à T)',0);add(0,'Vendre cette unité au comptant (vente à découvert : aucun stockage payé ni économisé)'+cc,A);add(0,`Prêter ${nf(A)} à ${RL} jusqu'à T`,-A);add(0,fwL,0);
+   add(T,'Récupérer le prêt avec intérêts',A*G(rL,T));add(T,'Payer le prix forward, recevoir l\'unité et la restituer au prêteur',-F)}
+  else if(p.sm==='fix'){const A=S*(1-c);add(0,'Vendre 1 unité depuis le stock détenu'+cc,A);
+   p.fl.forEach(f=>{const L=f.a/G(rB,f.t);add(0,`Emprunter ${nf(L)} à ${RB} jusqu'à t = ${tf(f.t)} (remboursé par le stockage économisé)`,L);add(f.t,`Stockage économisé de ${nf(f.a)}`,f.a);add(f.t,'Rembourser cet emprunt',-f.a)});
+   const B=A+b.Ub;add(0,`Prêter ${nf(B)} à ${RL} jusqu'à T`,-B);add(0,fwL,0);
+   add(T,'Récupérer le prêt avec intérêts',B*G(rL,T));add(T,'Payer le prix forward et reconstituer le stock',-F)}
+  else{const x=G(p.u,T),A=S*(1-c)*x;
+   add(0,`Vendre ${n6(x)} unité du stock (soit 1 unité à T, net du stockage)${cc}`,A);add(0,`Prêter ${nf(A)} à ${RL} jusqu'à T`,-A);add(0,fwL,0);
+   add(T,'Récupérer le prêt avec intérêts',A*G(rL,T));add(T,'Payer le prix forward et reconstituer le stock',-F)}
+ }
+ return R;
+}
+
+function gs(s,t){t=t||'T';return st.conv==='cont'?`e<sup>${s}·${t}</sup>`:st.conv==='ann'?`(1+${s})<sup>${t}</sup>`:`(1+${s}·${t})`}
+function fm(Sx,r,I,lab,noSto){
+ const S0='S<sub>0</sub>'+Sx;
+ const t=noSto&&st.type==='com'?`${S0} · ${gs(r)}`:st.type==='div'?`(${S0} − ${I}) · ${gs(r)}`:st.type==='yield'?`${S0} · ${gs(r)} / ${gs('q')}`:st.type==='fx'?`${S0} · ${gs(r)} / ${gs('r<sub>f</sub>')}`:st.type==='com'?(st.sm==='fix'?`(${S0} + ${I}) · ${gs(r)}`:`${S0} · ${gs(r)} · ${gs('u')}`):`${S0} · ${gs(r)}`;
+ return `${lab} = ${t}`;
+}
+
+function params(){
+ const n=k=>parseFloat(st[k]);
+ const p={type:st.type,S:n('S'),F:n('F'),T:n('T'),r:n('r')/100,q:n('q')/100,rf:n('rf')/100,u:n('u')/100,sm:st.sm,stk:!!st.stk,N:isFinite(n('N'))?n('N'):1};
+ const src=st.type==='div'?st.div:(st.type==='com'&&st.sm==='fix')?st.sto:[];
+ p.all=src.map(f=>({t:parseFloat(f.t),a:parseFloat(f.a)})).filter(f=>isFinite(f.t)&&isFinite(f.a));
+ p.fl=p.all.filter(f=>f.t>0&&f.t<=p.T);
+ p.out=p.all.length-p.fl.length;
+ return p;
+}
+
+function render(){
+ save();
+ document.querySelectorAll('#seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.type===st.type));
+ document.querySelectorAll('[data-for]').forEach(e=>e.hidden=e.dataset.for!==st.type);
+ $('stobox').hidden=!(st.type==='com'&&st.sm==='fix');
+ $('ubox').hidden=!(st.type==='com'&&st.sm==='prop');
+ $('frbox').hidden=!st.fr;
+ const fx=st.type==='fx';
+ $('rlab').innerHTML=fx?`Taux domestique r (%)`:'Taux sans risque r (%)';
+ $('Nlab').textContent=fx?`Nominal (${st.fc||'devise étrangère'})`:'Quantité (unités)';
+ document.querySelectorAll('.ul').forEach(e=>e.textContent=fx?`(${st.dc||''} par ${st.fc||''})`:'');
+
+ const p=params(),V=$('verdict');
+ const bad=[];
+ if(!(p.S>0))bad.push('le prix au comptant doit être positif');
+ if(!(p.F>0))bad.push('le forward de marché doit être positif');
+ if(!(p.T>0))bad.push('l\'échéance doit être positive');
+ if(!isFinite(p.r))bad.push('le taux sans risque est manquant');
+ if(st.type==='yield'&&!isFinite(p.q))bad.push('le rendement q est manquant');
+ if(st.type==='fx'&&!isFinite(p.rf))bad.push('le taux étranger est manquant');
+ if(st.type==='com'&&st.sm==='prop'&&!isFinite(p.u))bad.push('le taux de stockage est manquant');
+ const rB=st.fr?parseFloat(st.rb)/100:p.r,rL=st.fr?parseFloat(st.rl)/100:p.r,c=st.fr?Math.max(0,parseFloat(st.tc)||0)/100:0;
+ if(st.fr&&(!isFinite(rB)||!isFinite(rL)))bad.push('les taux d\'emprunt et de prêt sont manquants');
+ if(!bad.length&&[p.r,rB,rL,p.q,p.rf,p.u].some(x=>isFinite(x)&&!(G(x,p.T)>0)))bad.push('un facteur de capitalisation devient négatif avec ces taux et cette convention');
+ if(bad.length){V.className='panel verdict';V.innerHTML=`<div class="err">Vérifiez les paramètres : ${bad.join(' ; ')}.</div>`;$('axis').innerHTML='';$('kpis').innerHTML='';$('stbody').innerHTML='';$('stlead').textContent='';$('eq').innerHTML='';last=null;draw();$('cap2').textContent='';return}
+
+ dec=p.S<5?5:p.S<1000?4:2;
+ const b=bounds(p,rB,rL,c),b0=bounds(p,p.r,p.r,0),Fs=b0.hi,eps=1e-10*p.S;
+ const band=b.hi-b.lo>1e-9*p.S;
+ let m='ok',prof=0;
+ if(p.F>b.hi+eps){m='cc';prof=p.F-b.hi}
+ else if(p.F<b.lo-eps){if(st.type==='com'&&st.cons){m='cons'}else{m='rcc';prof=b.lo-p.F}}
+ last={p,rB,rL,c,cons:st.type==='com'&&st.cons};draw();
+ const cy=st.type==='com'?Gi(Fs/p.F,p.T):null;
+ const zn=m==='cc'?'au-dessus de la borne supérieure : zone de cash-and-carry':m==='rcc'?'sous la borne inférieure : zone de reverse cash-and-carry':m==='cons'?'sous la borne inférieure, sans arbitrage possible pour un actif de consommation':'dans la zone de non-arbitrage';
+ $('cap2').innerHTML=`<b>Figure 2.1</b> — Bornes de non-arbitrage pour des échéances de 0 à ${tf(Math.max(p.T*1.6,p.T+0.25))} ans (${st.conv==='cont'?'capitalisation continue':st.conv==='ann'?'capitalisation annuelle':'intérêt simple'}${st.fr?', avec frictions':''}). Le forward coté, ${nf(p.F)} à T = ${tf(p.T)}, se situe ${zn}.`;
+ const ccy=fx?' '+esc(st.dc):'';
+ const tot=prof*p.N,pvp=tot/G(p.r,p.T);
+ const unit=fx?esc(st.fc||'unité'):'unité';
+
+ if(m==='cc'||m==='rcc'){
+  V.className='panel verdict hot';
+  V.innerHTML=`<span class="tag">${m==='cc'?'Cash-and-carry':'Reverse cash-and-carry'}</span><h2>${m==='cc'?'Le forward est trop cher':'Le forward est trop bon marché'}</h2><p>Profit sans risque de <strong>${nf(prof)}${ccy}</strong> par ${unit} à l'échéance, soit <strong>${nf(tot,2)}${ccy}</strong> pour ${nf(p.N,0)} ${unit}${p.N>1?'s':''} (valeur actuelle ${nf(pvp,2)}${ccy}).</p>`;
+ }else if(m==='cons'){
+  V.className='panel verdict';
+  V.innerHTML=`<span class="tag">Pas d'arbitrage exploitable</span><h2>Forward sous le coût de portage</h2><p>Le reverse cash-and-carry exigerait de vendre le stock d'un actif de consommation, ce que ses détenteurs refusent. L'écart traduit un rendement d'opportunité implicite de <strong>${pf(cy)}</strong> par an.</p>`;
+ }else{
+  V.className='panel verdict';
+  V.innerHTML=band?`<span class="tag">Pas d'arbitrage</span><h2>Le forward est dans la bande</h2><p>F = ${nf(p.F)} se situe entre ${nf(b.lo)} et ${nf(b.hi)} : ${st.type==='com'&&!st.stk?'les coûts de stockage ne pèsent que sur le cash-and-carry'+(st.fr?', et les frictions élargissent encore la bande':''):'les frictions absorbent l\'écart avec le prix théorique'}.</p>`:`<span class="tag">Pas d'arbitrage</span><h2>Le forward est à son juste prix</h2><p>F = ${nf(p.F)} correspond au prix de non-arbitrage F<sub>0</sub> = ${nf(Fs)}.</p>`;
+ }
+
+ // axe
+ const lo=Math.min(b.lo,b.hi),hi=Math.max(b.lo,b.hi);
+ let a0=Math.min(lo,p.F,Fs),a1=Math.max(hi,p.F,Fs);const pad=(a1-a0)*0.3||p.S*0.01;a0-=pad;a1+=pad;
+ const P=x=>((x-a0)/(a1-a0)*100).toFixed(3)+'%';
+ const one=hi-lo<(a1-a0)*0.002;
+ let h=`<div class="track"></div><div class="zone" style="left:${P(lo)};width:calc(${P(hi)} - ${P(lo)})"></div><div class="tick" style="left:${P(Fs)}"></div>`;
+ if(one)h+=`<div class="bl" style="left:${P(Fs)};transform:translateX(${(Fs-a0)/(a1-a0)>0.5?'-100%':'0'})">Prix théorique F<sub>0</sub><strong>${nf(Fs)}</strong></div>`;
+ else h+=`<div class="bl" style="left:${P(lo)};transform:translateX(-100%);text-align:right;padding-right:6px">Borne inf.<strong>${nf(b.lo)}</strong></div><div class="bl" style="left:${P(hi)};padding-left:6px">Borne sup.<strong>${nf(b.hi)}</strong></div>`;
+ h+=`<div class="mk" style="left:${P(p.F)}"><b>F marché ${nf(p.F)}</b><i></i></div>`;
+ $('axis').innerHTML=h;
+
+ // chiffres clés
+ const rr=repo(p);
+ const K=[['Prix théorique F₀',nf(Fs)+ccy],['Forward de marché',nf(p.F)+ccy],['Écart F − F₀',sg(p.F-Fs)+' ('+nf((p.F/Fs-1)*100,2)+' %)'],['Taux repo implicite',rr===null?'—':pf(rr)]];
+ if(band)K.splice(2,0,['Borne inférieure',nf(b.lo)],['Borne supérieure',nf(b.hi)]);
+ if(st.type==='com')K.push(['Convenience yield implicite',pf(cy)]);
+ if(st.type==='div'||(st.type==='com'&&st.sm==='fix'))K.push([st.type==='div'?'VA des revenus I':'VA du stockage U',nf(pv(p.fl,p.r))]);
+ if(m==='cc'||m==='rcc')K.push(['Profit total à T',nf(tot,2)+ccy,1]);
+ $('kpis').innerHTML=K.map(k=>`<div class="kpi${k[2]?' hot':''}"><span>${k[0]}</span><strong>${k[1]}</strong></div>`).join('');
+
+ // étapes
+ const SB=$('stbody');
+ if(m==='cc'||m==='rcc'){
+  $('sth').textContent=m==='cc'?'Étapes du cash-and-carry':'Étapes du reverse cash-and-carry';
+  $('stlead').innerHTML=`Flux pour ${nf(p.N,0)} ${unit}${p.N>1?'s':''}${fx?' en '+esc(st.dc):''}. Le montage ne coûte rien aujourd'hui, les flux intermédiaires s'annulent et le solde à T est le profit d'arbitrage.`+(p.out?` ${p.out} flux hors de ]0 ; T] ${p.out>1?'sont ignorés':'est ignoré'}.`:'');
+  const R=steps(m,p,rB,rL,c,b),grp={};
+  R.forEach(x=>{const k=x.t===-1?'mid':Math.abs(x.t-p.T)<1e-12?'T':String(x.t);(grp[k]=grp[k]||{t:x.t,k,rows:[]}).rows.push(x)});
+  const rank=g=>g.k==='T'?1e9:g.t===0?-2:g.t===-1?-1:g.t;
+  const gl=Object.values(grp).sort((x,y)=>rank(x)-rank(y));
+  SB.innerHTML='<div class="dates">'+gl.map(g=>{
+   const title=g.k==='T'?`À l'échéance, T = ${tf(p.T)} an${p.T>=2?'s':''}`:g.t===0?'Aujourd\'hui, t = 0':g.t===-1?'Pendant la durée du contrat':`t = ${tf(g.t)} an${g.t>=2?'s':''}`;
+   const vs=g.rows.filter(x=>x.v!==null);const s=vs.reduce((a,x)=>a+x.v*p.N,0);
+   const body=g.rows.map(x=>`<tr><td>${x.a}</td><td class="v">${x.v===null?'—':sg(x.v*p.N)}</td></tr>`).join('');
+   const totr=vs.length?`<tr class="tot${g.k==='T'?' hot':''}"><td>${g.k==='T'?'Profit d\'arbitrage':'Solde'}</td><td class="v">${sg(Math.abs(s)<1e-9*p.S*p.N?0:s)}</td></tr>`:'';
+   return `<div class="date"><h3>${title}</h3><table class="stack"><thead><tr><th>Opération</th><th class="v">Flux</th></tr></thead><tbody>${body}${totr}</tbody></table></div>`}).join('')+'</div>';
+ }else{
+  $('sth').textContent='Aucune stratégie à exécuter';
+  $('stlead').textContent='';
+  SB.innerHTML=m==='cons'?`<div class="nost"><p>Si l'actif était un actif de placement, il faudrait vendre le sous-jacent, placer le produit et racheter à terme. Mais pour un actif de consommation (pétrole, blé, cuivre…), les détenteurs gardent leur stock pour la production : seule la condition F ≤ ${nf(b.hi)} s'impose.</p><p>Le forward coté de ${nf(p.F)} implique un rendement d'opportunité y tel que F = F<sub>0</sub> / ${gs('y')}, soit y = ${pf(cy)}.</p></div>`:`<div class="nost"><p>Un cash-and-carry rapporterait ${sg(p.F-b.hi)} par unité et un reverse cash-and-carry ${sg(b.lo-p.F)} : aucun des deux montages n'est profitable.</p></div>`;
+ }
+
+ // formules
+ const I=st.type==='div'?'I':'U';
+ let e=`<div>${fm('','r',I,'F<sub>0</sub>')}<small>${st.type==='div'?'I = Σ D<sub>i</sub> / '+gs('r','t<sub>i</sub>')+' = '+nf(pv(p.fl,p.r))+' · ':''}${st.type==='com'&&st.sm==='fix'?'U = Σ U<sub>i</sub> / '+gs('r','t<sub>i</sub>')+' = '+nf(pv(p.fl,p.r))+' · ':''}F<sub>0</sub> = ${nf(Fs)}</small></div>`;
+ if(band){
+  const ns=st.type==='com'&&!st.stk;
+  e+=`<div>${fm(st.fr?'(1+c)':'',st.fr?'r<sub>b</sub>':'r',st.type==='div'?(st.fr?'I<sub>b</sub>':'I'):(st.fr?'U<sub>l</sub>':'U'),'F<sub>sup</sub>')}<small>Cash-and-carry : ${st.type==='com'?'l\'acheteur paie le stockage · ':''}= ${nf(b.hi)}</small></div>`;
+  e+=`<div>${fm(st.fr?'(1−c)':'',st.fr?'r<sub>l</sub>':'r',st.type==='div'?(st.fr?'I<sub>l</sub>':'I'):(st.fr?'U<sub>b</sub>':'U'),'F<sub>inf</sub>',ns)}<small>Reverse cash-and-carry : ${ns?'la vente à découvert n\'économise aucun stockage · ':st.type==='com'?'vente depuis un stock, stockage économisé · ':''}= ${nf(b.lo)}</small></div>`;
+ }
+ e+=`<div><small>Convention : ${st.conv==='cont'?'capitalisation continue':st.conv==='ann'?'capitalisation annuelle composée':'intérêt simple'}. Les flux intermédiaires sont actualisés avec la même convention${st.fr?' ; les revenus empruntés à r<sub>b</sub> ou placés à r<sub>l</sub> selon le sens de la stratégie':''}.</small></div>`;
+ $('eq').innerHTML=e;
+}
+
+function flows(key,box){
+ const el=$(box);
+ el.innerHTML=st[key].map((f,i)=>`<div class="fr"><div class="f"><label for="${key}t${i}">Date t</label><input id="${key}t${i}" data-fl="${key}" data-i="${i}" data-f="t" type="number" step="any" inputmode="decimal" value="${esc(f.t)}"></div><div class="f"><label for="${key}a${i}">Montant</label><input id="${key}a${i}" data-fl="${key}" data-i="${i}" data-f="a" type="number" step="any" inputmode="decimal" value="${esc(f.a)}"></div><button class="x" type="button" data-del="${key}" data-i="${i}" aria-label="Supprimer">✕</button></div>`).join('');
+}
+function fill(){
+ document.querySelectorAll('[data-k]').forEach(e=>{const v=st[e.dataset.k];if(e.type==='checkbox')e.checked=!!v;else e.value=v??''});
+ flows('div','divfl');flows('sto','stofl');
+}
+
+document.addEventListener('input',e=>{
+ const t=e.target;
+ if(t.dataset.k){st[t.dataset.k]=t.type==='checkbox'?t.checked:t.value;render()}
+ else if(t.dataset.fl){st[t.dataset.fl][+t.dataset.i][t.dataset.f]=t.value;render()}
+});
+document.addEventListener('change',e=>{if(e.target.dataset.k&&e.target.tagName==='SELECT'){st[e.target.dataset.k]=e.target.value;render()}});
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.type){st.type=b.dataset.type;render()}
+ else if(b.dataset.del){st[b.dataset.del].splice(+b.dataset.i,1);fill();render()}
+ else if(b.id==='divadd'||b.id==='stoadd'){const k=b.id==='divadd'?'div':'sto',l=st[k][st[k].length-1];st[k].push({t:l?Math.min(+l.t+0.25,+st.T||1):0.25,a:l?l.a:1});fill();render()}
+});
+$('preset').addEventListener('change',e=>{const i=e.target.value;if(i==='')return;st=Object.assign({},DEF,JSON.parse(JSON.stringify(PRESETS[+i])));fill();render();e.target.value=''});
+
+const ro=new ResizeObserver(()=>draw());ro.observe(svg);
+const TABS=['diagnostic','zones','strategie','formules'];
+function showTab(){const h=location.hash.slice(1),cur=TABS.includes(h)?h:'diagnostic';TABS.forEach(t=>{$('tab-'+t).hidden=t!==cur;$('tb-'+t).setAttribute('aria-current',t===cur?'page':'false')});draw()}
+window.addEventListener('hashchange',showTab);showTab();
+fill();render();
+}
+</script>
+</body>
+</html>
