@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Arbitrage de forwards</title>
-<meta name="claude:search" content="Calculatrice d'arbitrage de contrats forward fondée sur le modèle de coût de portage (cost of carry). On saisit le prix au comptant, le forward de marché, l'échéance, les taux, les revenus, les coûts de stockage ou le taux étranger dans une barre latérale ; la page vérifie les conditions de non-arbitrage, trace les zones d'arbitrage selon l'échéance et détaille les étapes du cash-and-carry ou du reverse cash-and-carry. Mise en page académique sobre, titres à empattements, onglets numérotés et figures légendées.">
+<meta name="claude:search" content="Calculatrice d'arbitrage de contrats forward sur matières premières fondée sur le modèle de coût de portage (cost of carry). On saisit le prix au comptant, le forward de marché, l'échéance, les taux, les coûts de stockage (montants datés ou taux proportionnel) dans une barre latérale ; la page vérifie les conditions de non-arbitrage, trace les zones d'arbitrage selon l'échéance et détaille les étapes du cash-and-carry ou du reverse cash-and-carry. Mise en page académique sobre, titres à empattements, onglets numérotés et figures légendées.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -42,7 +42,7 @@ button,input,select{font:inherit;color:inherit}
 </style>
 <header class="top">
   <div class="hd">
-    <div><h1>Arbitrage de forwards</h1><p class="by">Prix à terme, coût de portage et stratégies d'arbitrage · Cédric Masset</p></div>
+    <div><h1>Arbitrage de forwards</h1><p class="by">Matières premières : prix à terme, coûts de stockage et stratégies d'arbitrage · Cédric Masset</p></div>
     <nav class="links"><a href="https://cedricmasset.ch">cedricmasset.ch</a></nav>
   </div>
   <nav class="tabs scroll" aria-label="Sections">
@@ -78,22 +78,14 @@ aside{display:flex;flex-direction:column;gap:20px}
 <div class="app">
 <aside aria-label="Paramètres">
   <div class="grp">
-    <div class="cap">Sous-jacent</div>
-    <div class="seg" id="seg" role="group" aria-label="Type de sous-jacent">
-      <button data-type="none">Sans revenu</button>
-      <button data-type="div">Revenus discrets</button>
-      <button data-type="yield">Rendement continu</button>
-      <button data-type="com">Matière première</button>
-    </div>
+    <div class="cap">Matière première</div>
     <div class="f"><label for="preset">Exemple</label>
       <select id="preset">
         <option value="">Choisir un exemple…</option>
-        <option value="0">Action sans dividende, forward trop cher</option>
-        <option value="1">Action avec dividende, forward trop bon marché</option>
-        <option value="2">Indice à rendement continu</option>
-        <option value="4">Or avec coûts de stockage</option>
-        <option value="5">Pétrole, actif de consommation</option>
-        <option value="6">Action avec frictions (bande de non-arbitrage)</option>
+        <option value="4">Or : forward trop bon marché</option>
+        <option value="7">Cuivre : forward trop cher</option>
+        <option value="5">Pétrole : actif de consommation</option>
+        <option value="8">Or avec frictions (bande de non-arbitrage)</option>
       </select></div>
     <p class="hint">Exemples fictifs, à but pédagogique.</p>
   </div>
@@ -259,7 +251,7 @@ h2.sec{font-size:22px;font-weight:600}
 <script>
 {
 const $=id=>document.getElementById(id);
-const DEF={type:'none',conv:'cont',S:40,F:43,T:0.25,r:5,N:1,q:3,rf:2,dc:'CHF',fc:'EUR',sm:'fix',u:2,cons:false,stk:false,fr:false,rb:5.5,rl:4.5,tc:0.1,div:[{t:0.3333,a:1}],sto:[{t:0.5,a:3},{t:1,a:3}]};
+const DEF={type:'com',conv:'cont',S:2600,F:2680,T:1,r:4,N:100,q:3,rf:2,dc:'CHF',fc:'EUR',sm:'fix',u:2,cons:false,stk:false,fr:false,rb:5.5,rl:4.5,tc:0.1,div:[{t:0.3333,a:1}],sto:[{t:0.5,a:3},{t:1,a:3}]};
 const PRESETS=[
  {type:'none',S:40,F:43,T:0.25,r:5,fr:false},
  {type:'div',S:50,F:51,T:0.75,r:8,div:[{t:0.3333,a:1}],fr:false},
@@ -267,11 +259,13 @@ const PRESETS=[
  {type:'fx',S:0.93,F:0.93,T:1,r:0.25,rf:2,dc:'CHF',fc:'EUR',N:1000000,fr:false},
  {type:'com',S:2600,F:2680,T:1,r:4,sm:'fix',sto:[{t:0.5,a:3},{t:1,a:3}],cons:false,N:100,fr:false},
  {type:'com',S:70,F:69,T:0.5,r:4,sm:'prop',u:2,cons:true,N:1000,fr:false},
- {type:'none',S:40,F:40.9,T:0.5,r:4,fr:true,rb:5,rl:3.5,tc:0.2,N:100}
+ {type:'none',S:40,F:40.9,T:0.5,r:4,fr:true,rb:5,rl:3.5,tc:0.2,N:100},
+ {type:'com',S:9000,F:9450,T:0.5,r:4.5,sm:'prop',u:3,cons:true,N:25,fr:false},
+ {type:'com',S:2600,F:2725,T:1,r:4,sm:'fix',sto:[{t:0.5,a:3},{t:1,a:3}],cons:false,N:100,fr:true,rb:4.5,rl:3.5,tc:0.1}
 ];
 let st;
 try{st=Object.assign({},DEF,JSON.parse(localStorage.getItem('fwdarb1')||'{}'))}catch(e){st=Object.assign({},DEF)}
-if(st.type==='fx')st.type='none';
+st.type='com';
 const save=()=>{try{localStorage.setItem('fwdarb1',JSON.stringify(st))}catch(e){}};
 
 const G=(r,t)=>st.conv==='cont'?Math.exp(r*t):st.conv==='ann'?Math.pow(1+r,t):1+r*t;
