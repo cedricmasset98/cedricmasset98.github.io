@@ -302,6 +302,9 @@
         .sim-actions button:hover, .sim-actions button:focus-visible { background: var(--slate); color: #fff; }
         .sim-actions .chk { font-weight: 400; font-size: 14px; color: var(--ink); cursor: pointer; }
         .sim-actions .chk input { accent-color: var(--gold); margin-right: 6px; }
+        .sim-table { margin: 14px 0 4px; }
+        .sim-table caption { caption-side: top; text-align: left; font-weight: 600; color: var(--slate); padding: 0 0 6px; }
+        .sim-table td:first-child { color: var(--muted); }
         @media (max-width: 600px) {
             .cards { grid-template-columns: 1fr; }
             .sim-controls { grid-template-columns: 1fr; }
@@ -897,12 +900,19 @@
                 <button type="button" id="gbm-new">Nouvelles trajectoires</button>
                 <label class="chk"><input type="checkbox" id="gbm-logscale" checked> Échelle logarithmique</label>
             </div>
-            <div class="stats">
-                <span>Espérance à 10 ans : <b id="gbm-e">222,6</b></span>
-                <span>Médiane à 10 ans : <b id="gbm-m">182,2</b></span>
-                <span>\(\mathbb{P}(S_{10} < S_0)\) : <b id="gbm-p">17,1 %</b></span>
-                <span>Trajectoires simulées sous 100 : <b id="gbm-k">7 sur 40</b></span>
-            </div>
+            <table class="num sim-table">
+                <caption>Valeurs à 10 ans</caption>
+                <thead>
+                    <tr><th></th><th>Moyenne</th><th>Médiane</th><th>Finit sous 100</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>Théorique</td><td id="gbm-e">222,6</td><td id="gbm-m">182,2</td><td id="gbm-p">17,1 %</td></tr>
+                    <tr><td>Simulé (40 trajectoires)</td><td id="gbm-se">–</td><td id="gbm-sm">–</td><td id="gbm-k">–</td></tr>
+                </tbody>
+            </table>
+            <div class="hint">La ligne théorique ne dépend que de \(\mu\) et \(\sigma\). La ligne simulée change à chaque
+                tirage : avec seulement 40 trajectoires, la moyenne saute beaucoup, car quelques trajectoires extrêmes la
+                tirent, alors que la médiane reste proche de sa valeur théorique.</div>
             <div class="hint">Essayez \(\mu = 8\,\%\) et \(\sigma = 50\,\%\) : l'espérance monte toujours, mais la
                 médiane baisse, car \(\mu - \frac{\sigma^2}{2} = -4{,}5\,\%\).</div>
         </div>
@@ -1115,7 +1125,12 @@
                 document.getElementById('gbm-e').textContent = fr(S0 * Math.exp(mu * T), 1);
                 document.getElementById('gbm-m').textContent = fr(S0 * Math.exp(drift * T), 1);
                 document.getElementById('gbm-p').textContent = fr(100 * Phi(-drift * Math.sqrt(T) / sig), 1) + ' %';
-                document.getElementById('gbm-k').textContent = below + ' sur ' + M;
+                var ST = W.map(function (w) { return S0 * Math.exp(drift * T + sig * w[N]); }).sort(function (x, y) { return x - y; });
+                var sMean = ST.reduce(function (a, b) { return a + b; }, 0) / M;
+                var sMed = M % 2 ? ST[(M - 1) / 2] : (ST[M / 2 - 1] + ST[M / 2]) / 2;
+                document.getElementById('gbm-se').textContent = fr(sMean, 1);
+                document.getElementById('gbm-sm').textContent = fr(sMed, 1);
+                document.getElementById('gbm-k').textContent = below + ' sur ' + M + ' (' + fr(100 * below / M, 1) + ' %)';
             }
 
             draw();
