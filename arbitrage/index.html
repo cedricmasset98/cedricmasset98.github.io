@@ -224,7 +224,7 @@ h2.sec{font-size:22px;font-weight:600}
         <li>Le taux repo implicite est le taux r qui égalise le coût de portage complet S<sub>0</sub>·e<sup>(r+u)T</sup> et le forward coté F<sub>0</sub>.</li>
       </ul>
     </div>
-    <p class="note" style="margin-top:18px">Hypothèses : pas de risque de contrepartie, vente à découvert possible pour les actifs de placement, revenus et coûts certains.</p>
+    <p class="note" style="margin-top:18px">Hypothèses : les coûts de stockage sont payés à l'échéance, pour S<sub>0</sub>·e<sup>rT</sup>·(e<sup>uT</sup> − 1) par unité ; payés en cours de route et financés à r, ils donnent le même résultat. Pas de risque de contrepartie, vente à découvert possible pour les actifs de placement, revenus et coûts certains.</p>
   </section>
 </main>
 </div>
@@ -336,10 +336,9 @@ function steps(m,p,rB,rL,c,b){
   add(0,`Acheter ${un(N)} au comptant à ${nf(A)} par unité${cc}`,-A);
   add(0,`Emprunter ${mt(A)} à ${RB} jusqu'à T`,A);
   add(0,fwd('Vendre'),0);
-  add(-1,`Stocker ${les} : les coûts de stockage (taux u) sont financés à ${RB} et réglés à T`,null);
   add(T,`Livrer ${les} et encaisser ${mt(F)}`,F);
   add(T,`Rembourser l'emprunt avec intérêts : ${mt(A)} × ${nf(G(rB,T),6)}`,-A*G(rB,T));
-  add(T,`Payer les coûts de stockage capitalisés : ${mt(A*G(rB,T))} × (${nf(x,6)} − 1)`,-K);
+  add(T,`Payer les coûts de stockage facturés à l'échéance : ${mt(A*G(rB,T))} × (${nf(x,6)} − 1)`,-K);
  }else if(!p.stk){const A=S*(1-c);
   add(0,`Emprunter ${un(N)} de la marchandise auprès d'un prêteur (à restituer à T)`,0);
   add(0,`Vendre ${ces} au comptant à ${nf(S*(1-c))} par unité (vente à découvert : aucun stockage payé ni économisé)${cc}`,A);
@@ -351,9 +350,8 @@ function steps(m,p,rB,rL,c,b){
   add(0,`Vendre ${un(N)} du stock à ${nf(A)} par unité${cc}`,A);
   add(0,`Prêter ${mt(A)} à ${RL} jusqu'à T`,-A);
   add(0,fwd('Acheter'),0);
-  add(-1,`Plus de marchandise en stock : les coûts de stockage (taux u) sont économisés`,null);
   add(T,`Récupérer le prêt avec intérêts : ${mt(A)} × ${nf(G(rL,T),6)}`,A*G(rL,T));
-  add(T,`Coûts de stockage économisés, capitalisés : ${mt(A*G(rL,T))} × (${nf(x,6)} − 1)`,K);
+  add(T,`Coûts de stockage économisés à l'échéance : ${mt(A*G(rL,T))} × (${nf(x,6)} − 1)`,K);
   add(T,`Payer ${mt(F)}, recevoir ${les} et reconstituer le stock`,-F);
  }
  return R;
