@@ -179,12 +179,18 @@ tr.tot.hot td.v{color:var(--red);font-size:17px}
 .rules{margin:0;padding-left:20px}
 .rules li{margin-bottom:9px}
 h2.sec{font-size:22px;font-weight:600}
+.conds td{vertical-align:middle}
+.conds td:nth-child(2){font:17px "Source Serif 4",Georgia,serif;white-space:nowrap}
+.conds td:nth-child(3){font-variant-numeric:tabular-nums;white-space:nowrap}
+.conds .yes{font-weight:600}.conds .yes.arb{color:var(--red)}.conds .no{color:var(--mute)}
 </style>
 <main aria-live="polite">
   <div class="verdict" id="verdict"></div>
   <div class="kpis" id="kpis"></div>
 
   <section id="tab-diagnostic">
+    <h2 class="sec">Conditions d'arbitrage</h2>
+    <table class="stack conds" style="margin:8px 0 28px"><thead><tr><th>Stratégie</th><th>Condition</th><th>Valeurs</th><th>Statut</th></tr></thead><tbody id="conds"></tbody></table>
     <figure>
       <figcaption><b>Figure 1.1</b> — Position du forward coté par rapport aux bornes de non-arbitrage à l'échéance T.</figcaption>
       <div class="axis" id="axis"></div>
@@ -396,7 +402,7 @@ function render(){
  const rB=st.fr?parseFloat(st.rb)/100:p.r,rL=st.fr?parseFloat(st.rl)/100:p.r,c=st.fr?Math.max(0,parseFloat(st.tc)||0)/100:0;
  if(st.fr&&(!isFinite(rB)||!isFinite(rL)))bad.push('les taux d\'emprunt et de prêt sont manquants');
  if(!bad.length&&[p.r,rB,rL,p.q,p.rf,p.u].some(x=>isFinite(x)&&!(G(x,p.T)>0)))bad.push('un facteur de capitalisation devient négatif avec ces taux et cette convention');
- if(bad.length){V.className='panel verdict';V.innerHTML=`<div class="err">Vérifiez les paramètres : ${bad.join(' ; ')}.</div>`;$('axis').innerHTML='';$('kpis').innerHTML='';$('stbody').innerHTML='';$('stlead').textContent='';$('eq').innerHTML='';last=null;draw();$('cap2').textContent='';return}
+ if(bad.length){V.className='panel verdict';V.innerHTML=`<div class="err">Vérifiez les paramètres : ${bad.join(' ; ')}.</div>`;$('axis').innerHTML='';$('kpis').innerHTML='';$('stbody').innerHTML='';$('stlead').textContent='';$('eq').innerHTML='';$('conds').innerHTML='';last=null;draw();$('cap2').textContent='';return}
 
  dec=p.S<5?5:p.S<1000?4:2;
  const b=bounds(p,rB,rL,c),b0=bounds(p,p.r,p.r,0),Fs=b0.hi,eps=1e-10*p.S;
@@ -442,6 +448,17 @@ function render(){
  if(st.type==='div'||(st.type==='com'&&st.sm==='fix'))K.push([st.type==='div'?'VA des revenus I':'VA du stockage U',nf(pv(p.fl,p.r))]);
  if(m==='cc'||m==='rcc')K.push(['Profit total à T',nf(tot,2)+ccy,1]);
  $('kpis').innerHTML=K.map(k=>`<div class="kpi${k[2]?' hot':''}"><span>${k[0]}</span><strong>${k[1]}</strong></div>`).join('');
+
+ // conditions
+ const ex=(Sx,r,ns)=>fm(Sx,r,'U','',ns).replace(/^ = /,'');
+ const eHi=ex(st.fr?'(1+c)':'',st.fr?'r<sub>b</sub>':'r',false),eLo=ex(st.fr?'(1−c)':'',st.fr?'r<sub>l</sub>':'r',!st.stk);
+ const F0='F<sub>0</sub>',st0=(ok,arb,txt)=>`<td class="${ok?'yes'+(arb?' arb':''):'no'}">${ok?(txt||'Vérifiée'):'Non vérifiée'}</td>`;
+ $('conds').innerHTML=[
+  `<tr><td>Cash-and-carry</td><td>${F0} &gt; ${eHi}</td><td>${nf(p.F)} &gt; ${nf(b.hi)}</td>${st0(m==='cc',1)}</tr>`,
+  `<tr><td>Reverse cash-and-carry</td><td>${F0} &lt; ${eLo}</td><td>${nf(p.F)} &lt; ${nf(b.lo)}</td>${st0(m==='rcc'||m==='cons',m==='rcc',m==='cons'?'Vérifiée, non exploitable (actif de consommation)':'')}</tr>`,
+  band?`<tr><td>Pas d'arbitrage</td><td>${eLo} ≤ ${F0} ≤ ${eHi}</td><td>${nf(b.lo)} ≤ ${nf(p.F)} ≤ ${nf(b.hi)}</td>${st0(m==='ok',0)}</tr>`
+      :`<tr><td>Pas d'arbitrage</td><td>${F0} = ${eHi}</td><td>${nf(p.F)} = ${nf(b.hi)}</td>${st0(m==='ok',0)}</tr>`
+ ].join('');
 
  // étapes
  const SB=$('stbody');
