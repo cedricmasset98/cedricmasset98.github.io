@@ -359,7 +359,7 @@ function steps(m,p,rB,rL,c,b){
 function gs(s,t){t=t||'T';return st.conv==='cont'?`e<sup>${s}·${t}</sup>`:st.conv==='ann'?`(1+${s})<sup>${t}</sup>`:`(1+${s}·${t})`}
 function fm(Sx,r,I,lab,noSto){
  const S0='S<sub>0</sub>'+Sx;
- const t=noSto&&st.type==='com'?`${S0} · ${gs(r)}`:st.type==='div'?`(${S0} − ${I}) · ${gs(r)}`:st.type==='yield'?`${S0} · ${gs(r)} / ${gs('q')}`:st.type==='fx'?`${S0} · ${gs(r)} / ${gs('r<sub>f</sub>')}`:st.type==='com'?(st.sm==='fix'?`(${S0} + ${I}) · ${gs(r)}`:`${S0} · ${gs(r)} · ${gs('u')}`):`${S0} · ${gs(r)}`;
+ const t=noSto&&st.type==='com'?`${S0} · ${gs(r)}`:st.type==='div'?`(${S0} − ${I}) · ${gs(r)}`:st.type==='yield'?`${S0} · ${gs(r)} / ${gs('q')}`:st.type==='fx'?`${S0} · ${gs(r)} / ${gs('r<sub>f</sub>')}`:st.type==='com'?(st.sm==='fix'?`(${S0} + ${I}) · ${gs(r)}`:(st.conv==='cont'?`${S0} · e<sup>(${r}+u)·T</sup>`:`${S0} · ${gs(r)} · ${gs('u')}`)):`${S0} · ${gs(r)}`;
  return `${lab} = ${t}`;
 }
 
@@ -461,7 +461,7 @@ function render(){
  }else{
   $('sth').textContent='Aucune stratégie à exécuter';
   $('stlead').textContent='';
-  SB.innerHTML=m==='cons'?`<div class="nost"><p>Si l'actif était un actif de placement, il faudrait vendre le sous-jacent, placer le produit et racheter à terme. Mais pour un actif de consommation (pétrole, blé, cuivre…), les détenteurs gardent leur stock pour la production : seule la condition F<sub>0</sub> ≤ F<sub>0</sub><sup>sup</sup> = ${nf(b.hi)} s'impose.</p><p>Le forward coté de ${nf(p.F)} implique un rendement d'opportunité y tel que F<sub>0</sub> = S<sub>0</sub> · ${gs('r')} · ${gs('u')} / ${gs('y')}, soit y = ${pf(cy)}.</p></div>`:`<div class="nost"><p>Un cash-and-carry rapporterait ${sg(p.F-b.hi)} par unité et un reverse cash-and-carry ${sg(b.lo-p.F)} : aucun des deux montages n'est profitable.</p></div>`;
+  SB.innerHTML=m==='cons'?`<div class="nost"><p>Si l'actif était un actif de placement, il faudrait vendre le sous-jacent, placer le produit et racheter à terme. Mais pour un actif de consommation (pétrole, blé, cuivre…), les détenteurs gardent leur stock pour la production : seule la condition F<sub>0</sub> ≤ F<sub>0</sub><sup>sup</sup> = ${nf(b.hi)} s'impose.</p><p>Le forward coté de ${nf(p.F)} implique un rendement d'opportunité y tel que F<sub>0</sub> = ${st.conv==='cont'?'S<sub>0</sub> · e<sup>(r+u−y)·T</sup>':'S<sub>0</sub> · '+gs('r')+' · '+gs('u')+' / '+gs('y')}, soit y = ${pf(cy)}.</p></div>`:`<div class="nost"><p>Un cash-and-carry rapporterait ${sg(p.F-b.hi)} par unité et un reverse cash-and-carry ${sg(b.lo-p.F)} : aucun des deux montages n'est profitable.</p></div>`;
  }
 
  // formules
