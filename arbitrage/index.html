@@ -73,6 +73,7 @@ aside{display:flex;flex-direction:column;gap:20px}
 .fr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 40px;gap:8px;align-items:end}
 .x,.add{min-height:40px;border-radius:4px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
 .add{padding:6px 12px;justify-self:start;font-size:14px}
+.lab2{font-size:13px;color:var(--mute)}
 .hint{font-size:13px;color:var(--mute);margin:0;font-style:italic}
 </style>
 <div class="app">
@@ -98,7 +99,9 @@ aside{display:flex;flex-direction:column;gap:20px}
         <select id="conv" data-k="conv"><option value="cont">Continue</option><option value="ann">Annuelle</option><option value="simp">Simple</option></select></div>
       <div class="f" data-for="yield"><label for="q">Rendement q (%)</label><input id="q" data-k="q" type="number" step="any" inputmode="decimal"></div>
       <div class="f" data-for="fx"><label for="rf">Taux étranger r<sub>f</sub> (%)</label><input id="rf" data-k="rf" type="number" step="any" inputmode="decimal"></div>
-      <div class="f" data-for="com" id="ubox"><label for="u">Stockage u (% de S<sub>0</sub>/an)</label><input id="u" data-k="u" type="number" step="any" inputmode="decimal"></div>
+      <div class="f" data-for="com" id="ubox"><label for="u">Stockage u (% par an)</label><input id="u" data-k="u" type="number" step="any" inputmode="decimal"></div>
+      <div class="f full"><span class="lab2">Modèle de stockage</span>
+        <div class="seg" id="sxseg" role="group" aria-label="Modèle de stockage"><button type="button" data-sx="amt">Montant u·S<sub>0</sub>·T</button><button type="button" data-sx="exp">Rendement e<sup>(r+u)T</sup></button></div></div>
       <label class="chk" data-for="com"><input type="checkbox" id="cons" data-k="cons"> Actif de consommation (le stock n'est pas vendu pour arbitrer)</label>
       <label class="chk" data-for="com"><input type="checkbox" id="stk" data-k="stk"> Reverse depuis un stock détenu (stockage économisé)</label>
     </div>
@@ -225,11 +228,11 @@ h2.sec{font-size:22px;font-weight:600}
         <li><strong>Cash-and-carry</strong> si F<sub>0</sub> &gt; F<sub>0</sub><sup>sup</sup> : on achète le sous-jacent au comptant en empruntant, on le porte jusqu'à T et on le livre via un forward vendeur.</li>
         <li><strong>Reverse cash-and-carry</strong> si F<sub>0</sub> &lt; F<sub>0</sub><sup>inf</sup> : on emprunte le sous-jacent, on le vend au comptant, on place le produit et on rachète à terme pour le restituer.</li>
         <li>Notation : F<sub>0</sub> est le forward coté aujourd'hui, F<sub>0</sub><sup>sup</sup> et F<sub>0</sub><sup>inf</sup> les bornes de non-arbitrage, F<sub>0</sub><sup>NA</sup> le prix de non-arbitrage lorsque les deux bornes coïncident (vente depuis un stock détenu, sans frictions). Avec frictions, on emprunte à r<sub>b</sub>, on prête à r<sub>l</sub> et le coût de transaction c renchérit l'achat (S<sub>0</sub>(1+c)) ou réduit le produit de la vente (S<sub>0</sub>(1−c)).</li>
-        <li>Coûts de stockage : seul le cash-and-carry les supporte, car l'arbitrageur détient l'actif jusqu'à T ; le vendeur à découvert ne les économise pas. Même sans frictions, on obtient donc une bande : S<sub>0</sub>·e<sup>rT</sup> ≤ F<sub>0</sub> ≤ S<sub>0</sub>·e<sup>rT</sup> + u·S<sub>0</sub>·T (en capitalisation continue). Si l'on vend depuis un stock détenu, le stockage est économisé et les deux bornes se rejoignent.</li>
+        <li>Coûts de stockage : seul le cash-and-carry les supporte, car l'arbitrageur détient l'actif jusqu'à T ; le vendeur à découvert ne les économise pas. Même sans frictions, on obtient donc une bande : S<sub>0</sub>·e<sup>rT</sup> ≤ F<sub>0</sub> ≤ S<sub>0</sub>·e<sup>rT</sup> + u·S<sub>0</sub>·T (montant), ou S<sub>0</sub>·e<sup>rT</sup> ≤ F<sub>0</sub> ≤ S<sub>0</sub>·e<sup>(r+u)T</sup> (rendement négatif), en capitalisation continue. Si l'on vend depuis un stock détenu, le stockage est économisé et les deux bornes se rejoignent.</li>
         <li>Pour un actif de consommation, seule la borne supérieure est contraignante. Un forward plus bas que le coût de portage complet révèle un rendement d'opportunité (convenience yield).</li>
       </ul>
     </div>
-    <p class="note" style="margin-top:18px">Hypothèses : les coûts de stockage valent u·S<sub>0</sub>·T par unité et sont facturés à l'échéance, sans intérêts (coûts de stockage connus d'avance, comme dans l'exemple classique de l'or). Pas de risque de contrepartie, vente à découvert possible pour les actifs de placement, revenus et coûts certains.</p>
+    <p class="note" style="margin-top:18px">Hypothèses sur le stockage, selon le modèle choisi : soit un montant connu u·S<sub>0</sub>·T par unité, facturé à l'échéance sans intérêts (exemple classique de l'or) ; soit un rendement négatif u proportionnel au prix courant, payé en nature en cédant progressivement une fraction de la marchandise (F<sub>0</sub> = S<sub>0</sub>·e<sup>(r+u)T</sup>). Pas de risque de contrepartie, vente à découvert possible pour les actifs de placement, revenus et coûts certains.</p>
   </section>
 </main>
 </div>
@@ -251,7 +254,7 @@ const PRESETS=[
 ];
 let st;
 try{st=Object.assign({},DEF,JSON.parse(localStorage.getItem('fwdarb2')||'{}'))}catch(e){st=Object.assign({},DEF)}
-st.type='com';st.sm='prop';
+st.type='com';st.sm='prop';if(st.sx!=='exp')st.sx='amt';
 const save=()=>{try{localStorage.setItem('fwdarb2',JSON.stringify(st))}catch(e){}};
 
 const G=(r,t)=>st.conv==='cont'?Math.exp(r*t):st.conv==='ann'?Math.pow(1+r,t):1+r*t;
@@ -319,6 +322,7 @@ function bounds(p,rB,rL,c){
  else if(p.type==='yield'){hi=S*(1+c)*G(rB,T)/G(p.q,T);lo=S*(1-c)*G(rL,T)/G(p.q,T)}
  else if(p.type==='fx'){hi=S*(1+c)*G(rB,T)/G(p.rf,T);lo=S*(1-c)*G(rL,T)/G(p.rf,T)}
  else if(p.sm==='fix'){const Ub=pv(p.fl,rB),Ul=pv(p.fl,rL);hi=(S*(1+c)+Ul)*G(rB,T);lo=(S*(1-c)+(p.stk?Ub:0))*G(rL,T);x={Ub,Ul}}
+ else if(p.sx==='exp'){hi=S*(1+c)*G(p.u,T)*G(rB,T);lo=S*(1-c)*(p.stk?G(p.u,T):1)*G(rL,T)}
  else{const K=p.u*S*T;hi=S*(1+c)*G(rB,T)+K;lo=S*(1-c)*G(rL,T)+(p.stk?K:0)}
  return Object.assign({hi,lo},x);
 }
@@ -338,14 +342,16 @@ function steps(m,p,rB,rL,c,b){
  const fwd=(dir)=>`${dir} le forward : ${dir==='Vendre'?'livrer':'recevoir'} ${un(N)} à T à ${nf(F)} par unité, soit ${mt(F)}`;
  const dz=v=>new Intl.NumberFormat('fr-CH',{maximumFractionDigits:6}).format(v),tT=dz(T);
  const gx=r=>st.conv==='cont'?`e<sup>${dz(r)}×${tT}</sup>`:st.conv==='ann'?`(1 + ${dz(r)})<sup>${tT}</sup>`:`(1 + ${dz(r)} × ${tT})`;
- const x=G(p.u,T),pl=N>=2,ces=pl?`ces ${un(N)}`:'cette unité',les=pl?`les ${un(N)}`:'l\'unité',pr=pl?'les':'la';
- if(m==='cc'){const A=S*(1+c),K=p.u*S*T;
-  add(0,`Acheter ${un(N)} au comptant à ${nf(A)} par unité${cc}`,-A);
+ const ex=p.sx==='exp',x=ex?G(p.u,T):1,pl=N>=2,ces=pl?`ces ${un(N)}`:'cette unité',les=pl?`les ${un(N)}`:'l\'unité',pr=pl?'les':'la';
+ const Kt=`u × S<sub>0</sub> × T = ${dz(p.u)} × ${mt(S)} × ${tT}`;
+ if(m==='cc'){const A=S*(1+c)*x,K=ex?0:p.u*S*T;
+  add(0,ex?`Acheter ${un(N*x)} au comptant à ${nf(S*(1+c))} par unité (${un(N)} × ${gx(p.u)})${cc}`:`Acheter ${un(N)} au comptant à ${nf(S*(1+c))} par unité${cc}`,-A);
   add(0,`Emprunter ${mt(A)} à ${RB} jusqu'à T`,A);
   add(0,fwd('Vendre'),0);
+  if(ex)add(-1,`Payer le stockage en nature : céder progressivement ${un(N*(x-1))} de marchandise ; il reste ${un(N)} à T`,null);
   add(T,`Livrer ${les} et encaisser ${mt(F)}`,F);
   add(T,`Rembourser l'emprunt avec intérêts : ${mt(A)} × ${gx(rB)}`,-A*G(rB,T));
-  add(T,`Payer les coûts de stockage facturés à l'échéance : u × S<sub>0</sub> × T = ${dz(p.u)} × ${mt(S)} × ${tT}`,-K);
+  if(!ex)add(T,`Payer les coûts de stockage facturés à l'échéance : ${Kt}`,-K);
  }else if(!p.stk){const A=S*(1-c);
   add(0,`Emprunter ${un(N)} de la marchandise auprès d'un prêteur (à restituer à T)`,0);
   add(0,`Vendre ${ces} au comptant à ${nf(S*(1-c))} par unité (vente à découvert : aucun stockage payé ni économisé)${cc}`,A);
@@ -353,12 +359,13 @@ function steps(m,p,rB,rL,c,b){
   add(0,fwd('Acheter'),0);
   add(T,`Récupérer le prêt avec intérêts : ${mt(A)} × ${gx(rL)}`,A*G(rL,T));
   add(T,`Payer ${mt(F)}, recevoir ${les} et ${pr} restituer au prêteur`,-F);
- }else{const A=S*(1-c),K=p.u*S*T;
-  add(0,`Vendre ${un(N)} du stock à ${nf(A)} par unité${cc}`,A);
+ }else{const A=S*(1-c)*x,K=ex?0:p.u*S*T;
+  add(0,ex?`Vendre ${un(N*x)} du stock à ${nf(S*(1-c))} par unité (le stock qui, net du stockage en nature, vaudrait ${un(N)} à T)${cc}`:`Vendre ${un(N)} du stock à ${nf(S*(1-c))} par unité${cc}`,A);
   add(0,`Prêter ${mt(A)} à ${RL} jusqu'à T`,-A);
   add(0,fwd('Acheter'),0);
+  if(ex)add(-1,`Plus de stock à entretenir : les ${un(N*(x-1))} qui auraient été cédées pour le stockage sont économisées`,null);
   add(T,`Récupérer le prêt avec intérêts : ${mt(A)} × ${gx(rL)}`,A*G(rL,T));
-  add(T,`Coûts de stockage économisés à l'échéance : u × S<sub>0</sub> × T = ${dz(p.u)} × ${mt(S)} × ${tT}`,K);
+  if(!ex)add(T,`Coûts de stockage économisés à l'échéance : ${Kt}`,K);
   add(T,`Payer ${mt(F)}, recevoir ${les} et reconstituer le stock`,-F);
  }
  return R;
@@ -367,13 +374,13 @@ function steps(m,p,rB,rL,c,b){
 function gs(s,t){t=t||'T';return st.conv==='cont'?`e<sup>${s}·${t}</sup>`:st.conv==='ann'?`(1+${s})<sup>${t}</sup>`:`(1+${s}·${t})`}
 function fm(Sx,r,I,lab,noSto){
  const S0='S<sub>0</sub>'+Sx;
- const t=noSto&&st.type==='com'?`${S0} · ${gs(r)}`:st.type==='div'?`(${S0} − ${I}) · ${gs(r)}`:st.type==='yield'?`${S0} · ${gs(r)} / ${gs('q')}`:st.type==='fx'?`${S0} · ${gs(r)} / ${gs('r<sub>f</sub>')}`:st.type==='com'?(st.sm==='fix'?`(${S0} + ${I}) · ${gs(r)}`:`${S0} · ${gs(r)} + u·S<sub>0</sub>·T`):`${S0} · ${gs(r)}`;
+ const t=noSto&&st.type==='com'?`${S0} · ${gs(r)}`:st.type==='div'?`(${S0} − ${I}) · ${gs(r)}`:st.type==='yield'?`${S0} · ${gs(r)} / ${gs('q')}`:st.type==='fx'?`${S0} · ${gs(r)} / ${gs('r<sub>f</sub>')}`:st.type==='com'?(st.sm==='fix'?`(${S0} + ${I}) · ${gs(r)}`:(st.sx==='exp'?(st.conv==='cont'?`${S0} · e<sup>(${r}+u)·T</sup>`:`${S0} · ${gs(r)} · ${gs('u')}`):`${S0} · ${gs(r)} + u·S<sub>0</sub>·T`)):`${S0} · ${gs(r)}`;
  return `${lab} = ${t}`;
 }
 
 function params(){
  const n=k=>parseFloat(st[k]);
- const p={type:st.type,S:n('S'),F:n('F'),T:n('T'),r:n('r')/100,q:n('q')/100,rf:n('rf')/100,u:n('u')/100,sm:st.sm,stk:!!st.stk,N:isFinite(n('N'))?n('N'):1};
+ const p={type:st.type,S:n('S'),F:n('F'),T:n('T'),r:n('r')/100,q:n('q')/100,rf:n('rf')/100,u:n('u')/100,sm:st.sm,sx:st.sx,stk:!!st.stk,N:isFinite(n('N'))?n('N'):1};
  const src=st.type==='div'?st.div:(st.type==='com'&&st.sm==='fix')?st.sto:[];
  p.all=src.map(f=>({t:parseFloat(f.t),a:parseFloat(f.a)})).filter(f=>isFinite(f.t)&&isFinite(f.a));
  p.fl=p.all.filter(f=>f.t>0&&f.t<=p.T);
@@ -383,6 +390,7 @@ function params(){
 
 function render(){
  save();
+ document.querySelectorAll('#sxseg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sx===st.sx));
  document.querySelectorAll('#seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.type===st.type));
  document.querySelectorAll('[data-for]').forEach(e=>e.hidden=e.dataset.for!==st.type);
  $('ubox').hidden=!(st.type==='com'&&st.sm==='prop');
@@ -480,7 +488,7 @@ function render(){
  }else{
   $('sth').textContent='Aucune stratégie à exécuter';
   $('stlead').textContent='';
-  SB.innerHTML=m==='cons'?`<div class="nost"><p>Si l'actif était un actif de placement, il faudrait vendre le sous-jacent, placer le produit et racheter à terme. Mais pour un actif de consommation (pétrole, blé, cuivre…), les détenteurs gardent leur stock pour la production : seule la condition F<sub>0</sub> ≤ F<sub>0</sub><sup>sup</sup> = ${nf(b.hi)} s'impose.</p><p>Le forward coté de ${nf(p.F)} implique un rendement d'opportunité y tel que F<sub>0</sub> = (S<sub>0</sub> · ${gs('r')} + u·S<sub>0</sub>·T) / ${gs('y')}, soit y = ${pf(cy)}.</p></div>`:`<div class="nost"><p>Un cash-and-carry rapporterait ${sg(p.F-b.hi)} par unité et un reverse cash-and-carry ${sg(b.lo-p.F)} : aucun des deux montages n'est profitable.</p></div>`;
+  SB.innerHTML=m==='cons'?`<div class="nost"><p>Si l'actif était un actif de placement, il faudrait vendre le sous-jacent, placer le produit et racheter à terme. Mais pour un actif de consommation (pétrole, blé, cuivre…), les détenteurs gardent leur stock pour la production : seule la condition F<sub>0</sub> ≤ F<sub>0</sub><sup>sup</sup> = ${nf(b.hi)} s'impose.</p><p>Le forward coté de ${nf(p.F)} implique un rendement d'opportunité y tel que F<sub>0</sub> = ${st.sx==='exp'?(st.conv==='cont'?'S<sub>0</sub> · e<sup>(r+u−y)·T</sup>':'S<sub>0</sub> · '+gs('r')+' · '+gs('u')+' / '+gs('y')):'(S<sub>0</sub> · '+gs('r')+' + u·S<sub>0</sub>·T) / '+gs('y')}, soit y = ${pf(cy)}.</p></div>`:`<div class="nost"><p>Un cash-and-carry rapporterait ${sg(p.F-b.hi)} par unité et un reverse cash-and-carry ${sg(b.lo-p.F)} : aucun des deux montages n'est profitable.</p></div>`;
  }
 
  // formules
@@ -514,7 +522,8 @@ document.addEventListener('input',e=>{
 document.addEventListener('change',e=>{if(e.target.dataset.k&&e.target.tagName==='SELECT'){st[e.target.dataset.k]=e.target.value;render()}});
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
- if(b.dataset.type){st.type=b.dataset.type;render()}
+ if(b.dataset.sx){st.sx=b.dataset.sx;render()}
+ else if(b.dataset.type){st.type=b.dataset.type;render()}
  else if(b.dataset.del){st[b.dataset.del].splice(+b.dataset.i,1);fill();render()}
  else if(b.id==='divadd'||b.id==='stoadd'){const k=b.id==='divadd'?'div':'sto',l=st[k][st[k].length-1];st[k].push({t:l?Math.min(+l.t+0.25,+st.T||1):0.25,a:l?l.a:1});fill();render()}
 });
