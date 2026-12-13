@@ -221,7 +221,6 @@ h2.sec{font-size:22px;font-weight:600}
         <li>Notation : F<sub>0</sub> est le forward coté aujourd'hui, F<sub>0</sub><sup>sup</sup> et F<sub>0</sub><sup>inf</sup> les bornes de non-arbitrage, F<sub>0</sub><sup>NA</sup> le prix de non-arbitrage lorsque les deux bornes coïncident (vente depuis un stock détenu, sans frictions). Avec frictions, on emprunte à r<sub>b</sub>, on prête à r<sub>l</sub> et le coût de transaction c renchérit l'achat (S<sub>0</sub>(1+c)) ou réduit le produit de la vente (S<sub>0</sub>(1−c)).</li>
         <li>Coûts de stockage : seul le cash-and-carry les supporte, car l'arbitrageur détient l'actif jusqu'à T ; le vendeur à découvert ne les économise pas. Même sans frictions, on obtient donc une bande : S<sub>0</sub>·e<sup>rT</sup> ≤ F ≤ S<sub>0</sub>·e<sup>(r+u)T</sup> (en capitalisation continue). Si l'on vend depuis un stock détenu, le stockage est économisé et les deux bornes se rejoignent.</li>
         <li>Pour un actif de consommation, seule la borne supérieure est contraignante. Un forward plus bas que le coût de portage complet révèle un rendement d'opportunité (convenience yield).</li>
-        <li>Le taux repo implicite est le taux r qui égalise le coût de portage complet S<sub>0</sub>·e<sup>(r+u)T</sup> et le forward coté F<sub>0</sub>.</li>
       </ul>
     </div>
     <p class="note" style="margin-top:18px">Hypothèses : les coûts de stockage sont payés à l'échéance, pour S<sub>0</sub>·e<sup>rT</sup>·(e<sup>uT</sup> − 1) par unité ; payés en cours de route et financés à r, ils donnent le même résultat. Pas de risque de contrepartie, vente à découvert possible pour les actifs de placement, revenus et coûts certains.</p>
@@ -437,7 +436,7 @@ function render(){
 
  // chiffres clés
  const rr=repo(p);
- const K=[[st.stk?'Prix de non-arbitrage F<sub>0</sub><sup>NA</sup>':'Coût de portage complet',nf(Fs)+ccy],['Forward coté F<sub>0</sub>',nf(p.F)+ccy],[st.stk?'Écart F<sub>0</sub> − F<sub>0</sub><sup>NA</sup>':'Écart au portage complet',sg(p.F-Fs)+' ('+nf((p.F/Fs-1)*100,2)+' %)'],['Taux repo implicite',rr===null?'—':pf(rr)]];
+ const K=[[st.stk?'Prix de non-arbitrage F<sub>0</sub><sup>NA</sup>':'Coût de portage complet',nf(Fs)+ccy],['Forward coté F<sub>0</sub>',nf(p.F)+ccy]];
  if(band)K.splice(2,0,['Borne inférieure F<sub>0</sub><sup>inf</sup>',nf(b.lo)],['Borne supérieure F<sub>0</sub><sup>sup</sup>',nf(b.hi)]);
  if(st.type==='com')K.push(['Convenience yield implicite',pf(cy)]);
  if(st.type==='div'||(st.type==='com'&&st.sm==='fix'))K.push([st.type==='div'?'VA des revenus I':'VA du stockage U',nf(pv(p.fl,p.r))]);
