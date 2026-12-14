@@ -101,7 +101,7 @@ aside{display:flex;flex-direction:column;gap:20px}
       <div class="f" data-for="fx"><label for="rf">Taux étranger r<sub>f</sub> (%)</label><input id="rf" data-k="rf" type="number" step="any" inputmode="decimal"></div>
       <div class="f" data-for="com" id="ubox"><label for="u">Stockage u (% par an)</label><input id="u" data-k="u" type="number" step="any" inputmode="decimal"></div>
       <div class="f full"><span class="lab2">Modèle de stockage</span>
-        <div class="seg" id="sxseg" role="group" aria-label="Modèle de stockage"><button type="button" data-sx="amt">Frais à l'échéance</button><button type="button" data-sx="exp">Prélèvement sur le stock</button></div></div>
+        <div class="seg" id="sxseg" role="group" aria-label="Modèle de stockage"><button type="button" data-sx="amt">Frais à l'échéance</button><button type="button" data-sx="exp">Frais payés d'avance</button></div></div>
       <label class="chk" data-for="com"><input type="checkbox" id="cons" data-k="cons"> Actif de consommation (le stock n'est pas vendu pour arbitrer)</label>
       <label class="chk" data-for="com"><input type="checkbox" id="stk" data-k="stk"> Reverse depuis un stock détenu (stockage économisé)</label>
     </div>
@@ -228,11 +228,11 @@ h2.sec{font-size:22px;font-weight:600}
         <li><strong>Cash-and-carry</strong> si F<sub>0</sub> &gt; F<sub>0</sub><sup>sup</sup> : on achète le sous-jacent au comptant en empruntant, on le porte jusqu'à T et on le livre via un forward vendeur.</li>
         <li><strong>Reverse cash-and-carry</strong> si F<sub>0</sub> &lt; F<sub>0</sub><sup>inf</sup> : on emprunte le sous-jacent, on le vend au comptant, on place le produit et on rachète à terme pour le restituer.</li>
         <li>Notation : F<sub>0</sub> est le forward coté aujourd'hui, F<sub>0</sub><sup>sup</sup> et F<sub>0</sub><sup>inf</sup> les bornes de non-arbitrage, F<sub>0</sub><sup>NA</sup> le prix de non-arbitrage lorsque les deux bornes coïncident (vente depuis un stock détenu, sans frictions). Avec frictions, on emprunte à r<sub>b</sub>, on prête à r<sub>l</sub> et le coût de transaction c renchérit l'achat (S<sub>0</sub>(1+c)) ou réduit le produit de la vente (S<sub>0</sub>(1−c)).</li>
-        <li>Coûts de stockage : seul le cash-and-carry les supporte, car l'arbitrageur détient l'actif jusqu'à T ; le vendeur à découvert ne les économise pas. Même sans frictions, on obtient donc une bande : S<sub>0</sub>·e<sup>rT</sup> ≤ F<sub>0</sub> ≤ S<sub>0</sub>·e<sup>rT</sup> + u·S<sub>0</sub>·T (montant), ou S<sub>0</sub>·e<sup>rT</sup> ≤ F<sub>0</sub> ≤ S<sub>0</sub>·e<sup>(r+u)T</sup> (rendement négatif), en capitalisation continue. Si l'on vend depuis un stock détenu, le stockage est économisé et les deux bornes se rejoignent.</li>
+        <li>Coûts de stockage : seul le cash-and-carry les supporte, car l'arbitrageur détient l'actif jusqu'à T ; le vendeur à découvert ne les économise pas. Même sans frictions, on obtient donc une bande : S<sub>0</sub>·e<sup>rT</sup> ≤ F<sub>0</sub> ≤ S<sub>0</sub>·e<sup>rT</sup> + u·S<sub>0</sub>·T (montant), ou S<sub>0</sub>·e<sup>rT</sup> ≤ F<sub>0</sub> ≤ S<sub>0</sub>·e<sup>(r+u)T</sup> (frais payés d'avance), en capitalisation continue. Si l'on vend depuis un stock détenu, le stockage est économisé et les deux bornes se rejoignent.</li>
         <li>Pour un actif de consommation, seule la borne supérieure est contraignante. Un forward plus bas que le coût de portage complet révèle un rendement d'opportunité (convenience yield).</li>
       </ul>
     </div>
-    <p class="note" style="margin-top:18px">Hypothèses sur le stockage, selon le modèle choisi : soit un montant connu u·S<sub>0</sub>·T par unité, facturé à l'échéance sans intérêts (exemple classique de l'or) ; soit un rendement négatif u proportionnel au prix courant, payé en nature en cédant progressivement une fraction de la marchandise (F<sub>0</sub> = S<sub>0</sub>·e<sup>(r+u)T</sup>). Pas de risque de contrepartie, vente à découvert possible pour les actifs de placement, revenus et coûts certains.</p>
+    <p class="note" style="margin-top:18px">Hypothèses sur le stockage, selon le modèle choisi : soit des frais à l'échéance, un montant connu u·S<sub>0</sub>·T par unité facturé à T sans intérêts (exemple classique de l'or) ; soit des frais payés d'avance, U = S<sub>0</sub>·(e<sup>uT</sup> − 1) par unité réglé aujourd'hui et financé à r, d'où F<sub>0</sub> = (S<sub>0</sub> + U)·e<sup>rT</sup> = S<sub>0</sub>·e<sup>(r+u)T</sup>. Pas de risque de contrepartie, vente à découvert possible pour les actifs de placement.</p>
   </section>
 </main>
 </div>
@@ -322,7 +322,7 @@ function bounds(p,rB,rL,c){
  else if(p.type==='yield'){hi=S*(1+c)*G(rB,T)/G(p.q,T);lo=S*(1-c)*G(rL,T)/G(p.q,T)}
  else if(p.type==='fx'){hi=S*(1+c)*G(rB,T)/G(p.rf,T);lo=S*(1-c)*G(rL,T)/G(p.rf,T)}
  else if(p.sm==='fix'){const Ub=pv(p.fl,rB),Ul=pv(p.fl,rL);hi=(S*(1+c)+Ul)*G(rB,T);lo=(S*(1-c)+(p.stk?Ub:0))*G(rL,T);x={Ub,Ul}}
- else if(p.sx==='exp'){hi=S*(1+c)*G(p.u,T)*G(rB,T);lo=S*(1-c)*(p.stk?G(p.u,T):1)*G(rL,T)}
+ else if(p.sx==='exp'){const U=S*(G(p.u,T)-1);hi=(S*(1+c)+U)*G(rB,T);lo=(S*(1-c)+(p.stk?U:0))*G(rL,T)}
  else{const K=p.u*S*T;hi=S*(1+c)*G(rB,T)+K;lo=S*(1-c)*G(rL,T)+(p.stk?K:0)}
  return Object.assign({hi,lo},x);
 }
@@ -342,15 +342,16 @@ function steps(m,p,rB,rL,c,b){
  const fwd=(dir)=>`${dir} le forward : ${dir==='Vendre'?'livrer':'recevoir'} ${un(N)} à T à ${nf(F)} par unité, soit ${mt(F)}`;
  const dz=v=>new Intl.NumberFormat('fr-CH',{maximumFractionDigits:6}).format(v),tT=dz(T);
  const gx=r=>st.conv==='cont'?`e<sup>${dz(r)}×${tT}</sup>`:st.conv==='ann'?`(1 + ${dz(r)})<sup>${tT}</sup>`:`(1 + ${dz(r)} × ${tT})`;
- const ex=p.sx==='exp',x=ex?G(p.u,T):1,pl=N>=2,ces=pl?`ces ${un(N)}`:'cette unité',les=pl?`les ${un(N)}`:'l\'unité',pr=pl?'les':'la';
- const Kt=`u × S<sub>0</sub> × T = ${dz(p.u)} × ${mt(S)} × ${tT}`;
- if(m==='cc'){const A=S*(1+c)*x,K=ex?0:p.u*S*T;
-  add(0,ex?`Acheter ${un(N*x)} au comptant à ${nf(S*(1+c))} par unité (${un(N)} × ${gx(p.u)})${cc}`:`Acheter ${un(N)} au comptant à ${nf(S*(1+c))} par unité${cc}`,-A);
-  add(0,`Emprunter ${mt(A)} à ${RB} jusqu'à T`,A);
+ const ex=p.sx==='exp',pl=N>=2,ces=pl?`ces ${un(N)}`:'cette unité',les=pl?`les ${un(N)}`:'l\'unité',pr=pl?'les':'la';
+ const U=ex?S*(G(p.u,T)-1):0,K=ex?0:p.u*S*T;
+ const Kt=`u × S<sub>0</sub> × T = ${dz(p.u)} × ${mt(S)} × ${tT}`,Ut=`U = ${mt(S)} × (${gx(p.u)} − 1)`;
+ if(m==='cc'){const A=S*(1+c);
+  add(0,`Emprunter ${mt(A+U)} à ${RB} jusqu'à T`,A+U);
+  add(0,`Acheter ${un(N)} au comptant à ${nf(A)} par unité${cc}`,-A);
+  if(ex)add(0,`Payer d'avance le stockage jusqu'à T : ${Ut}`,-U);
   add(0,fwd('Vendre'),0);
-  if(ex)add(-1,`Payer le stockage en nature : céder progressivement ${un(N*(x-1))} de marchandise ; il reste ${un(N)} à T`,null);
   add(T,`Livrer ${les} et encaisser ${mt(F)}`,F);
-  add(T,`Rembourser l'emprunt avec intérêts : ${mt(A)} × ${gx(rB)}`,-A*G(rB,T));
+  add(T,`Rembourser l'emprunt avec intérêts : ${mt(A+U)} × ${gx(rB)}`,-(A+U)*G(rB,T));
   if(!ex)add(T,`Payer les coûts de stockage facturés à l'échéance : ${Kt}`,-K);
  }else if(!p.stk){const A=S*(1-c);
   add(0,`Emprunter ${un(N)} de la marchandise auprès d'un prêteur (à restituer à T)`,0);
@@ -359,12 +360,12 @@ function steps(m,p,rB,rL,c,b){
   add(0,fwd('Acheter'),0);
   add(T,`Récupérer le prêt avec intérêts : ${mt(A)} × ${gx(rL)}`,A*G(rL,T));
   add(T,`Payer ${mt(F)}, recevoir ${les} et ${pr} restituer au prêteur`,-F);
- }else{const A=S*(1-c)*x,K=ex?0:p.u*S*T;
-  add(0,ex?`Vendre ${un(N*x)} du stock à ${nf(S*(1-c))} par unité (le stock qui, net du stockage en nature, vaudrait ${un(N)} à T)${cc}`:`Vendre ${un(N)} du stock à ${nf(S*(1-c))} par unité${cc}`,A);
-  add(0,`Prêter ${mt(A)} à ${RL} jusqu'à T`,-A);
+ }else{const A=S*(1-c);
+  add(0,`Vendre ${un(N)} du stock à ${nf(A)} par unité${cc}`,A);
+  if(ex)add(0,`Stockage prépayé économisé : ${Ut}`,U);
+  add(0,`Prêter ${mt(A+U)} à ${RL} jusqu'à T`,-(A+U));
   add(0,fwd('Acheter'),0);
-  if(ex)add(-1,`Plus de stock à entretenir : les ${un(N*(x-1))} qui auraient été cédées pour le stockage sont économisées`,null);
-  add(T,`Récupérer le prêt avec intérêts : ${mt(A)} × ${gx(rL)}`,A*G(rL,T));
+  add(T,`Récupérer le prêt avec intérêts : ${mt(A+U)} × ${gx(rL)}`,(A+U)*G(rL,T));
   if(!ex)add(T,`Coûts de stockage économisés à l'échéance : ${Kt}`,K);
   add(T,`Payer ${mt(F)}, recevoir ${les} et reconstituer le stock`,-F);
  }
@@ -374,7 +375,7 @@ function steps(m,p,rB,rL,c,b){
 function gs(s,t){t=t||'T';return st.conv==='cont'?`e<sup>${s}·${t}</sup>`:st.conv==='ann'?`(1+${s})<sup>${t}</sup>`:`(1+${s}·${t})`}
 function fm(Sx,r,I,lab,noSto){
  const S0='S<sub>0</sub>'+Sx;
- const t=noSto&&st.type==='com'?`${S0} · ${gs(r)}`:st.type==='div'?`(${S0} − ${I}) · ${gs(r)}`:st.type==='yield'?`${S0} · ${gs(r)} / ${gs('q')}`:st.type==='fx'?`${S0} · ${gs(r)} / ${gs('r<sub>f</sub>')}`:st.type==='com'?(st.sm==='fix'?`(${S0} + ${I}) · ${gs(r)}`:(st.sx==='exp'?(st.conv==='cont'?`${S0} · e<sup>(${r}+u)·T</sup>`:`${S0} · ${gs(r)} · ${gs('u')}`):`${S0} · ${gs(r)} + u·S<sub>0</sub>·T`)):`${S0} · ${gs(r)}`;
+ const t=noSto&&st.type==='com'?`${S0} · ${gs(r)}`:st.type==='div'?`(${S0} − ${I}) · ${gs(r)}`:st.type==='yield'?`${S0} · ${gs(r)} / ${gs('q')}`:st.type==='fx'?`${S0} · ${gs(r)} / ${gs('r<sub>f</sub>')}`:st.type==='com'?(st.sm==='fix'?`(${S0} + ${I}) · ${gs(r)}`:(st.sx==='exp'?(Sx?`(${S0} + U) · ${gs(r)}`:st.conv==='cont'?`${S0} · e<sup>(${r}+u)·T</sup>`:`${S0} · ${gs(r)} · ${gs('u')}`):`${S0} · ${gs(r)} + u·S<sub>0</sub>·T`)):`${S0} · ${gs(r)}`;
  return `${lab} = ${t}`;
 }
 
@@ -501,7 +502,7 @@ function render(){
   e+=`<div>${fm(st.fr?'(1+c)':'',st.fr?'r<sub>b</sub>':'r',st.fr?'U<sub>l</sub>':'U',SUP)}<small>Cash-and-carry : l'acheteur paie le stockage${!st.fr&&ns?' (coût de portage complet)':''} · = ${nf(b.hi)}</small></div>`;
   e+=`<div>${fm(st.fr?'(1−c)':'',st.fr?'r<sub>l</sub>':'r',st.fr?'U<sub>b</sub>':'U',INF,ns)}<small>Reverse cash-and-carry : ${ns?'la vente à découvert n\'économise aucun stockage':'vente depuis un stock, stockage économisé'} · = ${nf(b.lo)}</small></div>`;
  }
- e+=`<div><small>Notation : F<sub>0</sub> est le forward coté aujourd'hui (l'indice 0 désigne la date d'observation). Convention : ${st.conv==='cont'?'capitalisation continue':st.conv==='ann'?'capitalisation annuelle composée':'intérêt simple'}.</small></div>`;
+ e+=`<div><small>Notation : F<sub>0</sub> est le forward coté aujourd'hui (l'indice 0 désigne la date d'observation).${st.sx==='exp'?` Stockage payé d'avance : U = S<sub>0</sub>·(${gs('u')} − 1) = ${nf(p.S*(G(p.u,p.T)-1))} par unité.`:''} Convention : ${st.conv==='cont'?'capitalisation continue':st.conv==='ann'?'capitalisation annuelle composée':'intérêt simple'}.</small></div>`;
  $('eq').innerHTML=e;
 }
 
