@@ -373,14 +373,16 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 let last=null;
 const svg=$('chart');
 const nice=x=>{const e=Math.pow(10,Math.floor(Math.log10(x))),m=x/e;return (m<1.5?1:m<3?2:m<7?5:10)*e};
+let geo=null;
 function draw(){
- if(!last){svg.innerHTML='';svg.removeAttribute('height');return}
+ if(!last){svg.innerHTML='';svg.removeAttribute('height');geo=null;return}
  const {p,rB,rL,c,cons}=last;
  const W=svg.clientWidth||640,sm=W<560,H=sm?290:360;
  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('height',H);
  const L=sm?50:66,R=sm?58:86,Tp=26,B=40;
  const Tm=Math.max(p.T*1.6,p.T+0.25),n=160,pts=[];
- for(let i=0;i<=n;i++){const t=Tm*i/n,q=Object.assign({},p,{T:t,fl:p.all.filter(f=>f.t>0&&f.t<=t)}),b=bounds(q,rB,rL,c);pts.push([t,Math.max(b.hi,b.lo),Math.min(b.hi,b.lo)])}
+ const bAt=t=>{const b=bounds(Object.assign({},p,{T:t,fl:p.all.filter(f=>f.t>0&&f.t<=t)}),rB,rL,c);return [Math.max(b.hi,b.lo),Math.min(b.hi,b.lo)]};
+ for(let i=0;i<=n;i++){const t=Tm*i/n;pts.push([t,...bAt(t)])}
  let y0=Math.min(p.F,...pts.map(q=>q[2])),y1=Math.max(p.F,...pts.map(q=>q[1]));
  const pad=(y1-y0)*0.3||p.S*0.02;y0-=pad;y1+=pad;
  const X=t=>L+t/Tm*(W-L-R),Y=v=>Tp+(1-(v-y0)/(y1-y0))*(H-Tp-B),f1=v=>v.toFixed(1);
@@ -415,7 +417,17 @@ function draw(){
  s+=`<line x1="${f1(mx)}" x2="${f1(mx)}" y1="${Tp}" y2="${yb}" stroke="var(--mute)" stroke-dasharray="3 4"/>`;
  s+=`<circle cx="${f1(mx)}" cy="${f1(my)}" r="6" fill="var(--ink)" stroke="var(--bg)" stroke-width="2"/>`;
  s+=`<text class="mkl halo" x="${f1(mx+(right?12:-12))}" y="${f1(my-10)}" text-anchor="${right?'start':'end'}">F₀ coté ${nf(p.F)}</text>`;
+ s+='<g id="hov" pointer-events="none"></g>';
  svg.innerHTML=s;
+ geo={Y,Xi:x=>(x-L)/(W-L-R)*Tm,x0:+x0,xe:+xe,Tp,yb,W,bAt};
+}
+function hover(x){
+ const g=svg.querySelector('#hov');if(!g||!geo)return;
+ if(x<geo.x0||x>geo.xe){g.innerHTML='';return}
+ const t=Math.max(1e-6,geo.Xi(x)),[hi,lo]=geo.bAt(t),f1=v=>v.toFixed(1),one=Math.abs(hi-lo)<1e-9*last.p.S;
+ const rows=[`T = ${nf(t,2)} an${t>=2?'s':''}`].concat(one?[`F₀ᴺᴬ  ${nf(hi)}`]:[`F₀ˢᵘᵖ  ${nf(hi)}`,`F₀ⁱⁿᶠ  ${nf(lo)}`,`Largeur  ${nf(hi-lo)}`]);
+ const bw=150,bh=12+rows.length*18,bx=x+12+bw>geo.W-4?x-12-bw:x+12,by=geo.Tp+4;
+ g.innerHTML=`<line x1="${f1(x)}" x2="${f1(x)}" y1="${geo.Tp}" y2="${geo.yb}" stroke="var(--ink)" stroke-width="1" opacity=".5"/><circle cx="${f1(x)}" cy="${f1(geo.Y(hi))}" r="4" fill="var(--red)"/><circle cx="${f1(x)}" cy="${f1(geo.Y(lo))}" r="4" fill="var(--blue)"/><rect x="${f1(bx)}" y="${by}" width="${bw}" height="${bh}" rx="4" fill="var(--bg)" stroke="var(--line)"/>`+rows.map((r,i)=>`<text x="${f1(bx+10)}" y="${by+20+i*18}" style="fill:${i===0?'var(--ink)':i===1?'var(--red)':i===2&&!one?'var(--blue)':'var(--mute)'};font-weight:${i===0?600:400}">${r}</text>`).join('');
 }
 
 function bounds(p,rB,rL,c){
@@ -655,6 +667,8 @@ document.addEventListener('click',e=>{
 });
 
 const ro=new ResizeObserver(()=>draw());ro.observe(svg);
+svg.addEventListener('pointermove',e=>{const r=svg.getBoundingClientRect();hover(e.clientX-r.left)});
+svg.addEventListener('pointerleave',()=>{const g=svg.querySelector('#hov');if(g)g.innerHTML=''});
 const TITLES={home:['Arbitrage','Choisissez le type de contrat à analyser'],com:['Arbitrage de forwards sur matières premières','Prix à terme, coûts de stockage et stratégies d\'arbitrage'],fx:['Arbitrage de forwards sur devises','Covered interest rate parity et stratégies d\'arbitrage']};
 function setView(v){view=v;const h=v==='home';$('home').hidden=!h;$('app').hidden=h;$('tabs').hidden=h;$('back').hidden=h;$('crumbsep').hidden=h;$('crumb').hidden=h;$('crumb').textContent=h?'':(v==='com'?'Matières premières':'Devises');h?$('crumbhome').setAttribute('aria-current','page'):$('crumbhome').removeAttribute('aria-current');if(!h)$('crumb').setAttribute('aria-current','page');$('h1').textContent=TITLES[v][0];$('sub').textContent=TITLES[v][1];document.title=TITLES[v][0];if(!h){st=ST[v];fill();render();draw()}window.scrollTo(0,0)}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-view]');if(t){setView(t.dataset.view)}else if(e.target.closest('#back,#crumbhome')){e.preventDefault();setView('home')}});
