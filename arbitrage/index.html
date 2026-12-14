@@ -329,7 +329,7 @@ h2.sec{font-size:22px;font-weight:600}
         <li data-for="fx"><strong>Cash-and-carry</strong> si F<sub>0</sub> &gt; F<sub>0</sub><sup>NA</sup> : on emprunte en monnaie domestique, on achète la devise au comptant, on la place au taux étranger r<sub>f</sub> et on la vend à terme.</li>
         <li data-for="fx"><strong>Reverse cash-and-carry</strong> si F<sub>0</sub> &lt; F<sub>0</sub><sup>NA</sup> : on emprunte la devise au taux r<sub>f</sub>, on la convertit au comptant, on place la monnaie domestique au taux r et on rachète la devise à terme pour rembourser l'emprunt.</li>
         <li data-for="fx">Parité couverte des taux d'intérêt : F<sub>0</sub><sup>NA</sup> = S<sub>0</sub>·(1+r·T)/(1+r<sub>f</sub>·T) en intérêt simple, S<sub>0</sub>·e<sup>(r−r<sub>f</sub>)T</sup> en capitalisation continue. La devise du pays au taux le plus élevé cote en déport à terme.</li>
-        <li data-for="fx">Notation : S<sub>0</sub> et F<sub>0</sub> sont cotés en monnaie domestique par unité de devise étrangère (par exemple CHF par USD) ; r est le taux domestique, r<sub>f</sub> le taux étranger.</li>
+        <li data-for="fx">Notation : S<sub>0</sub> et F<sub>0</sub> sont cotés en monnaie domestique par unité de devise étrangère (par exemple USD/CHF : le prix d'un USD en CHF) ; r est le taux domestique, r<sub>f</sub> le taux étranger.</li>
       </ul>
     </div>
     <p class="note" data-for="fx" style="margin-top:18px">Hypothèses : pas de frictions (pas d'écart achat/vente, même taux pour prêter et emprunter), pas de risque de contrepartie, convertibilité libre.</p>
@@ -399,7 +399,7 @@ function draw(){
  s+=`<path d="${line(1)}${back(2)}Z" fill="var(--zone)"/>`;
  s+=`<path d="${line(1)}" fill="none" stroke="var(--red)" stroke-width="2"/><path d="${line(2)}" fill="none" stroke="var(--blue)" stroke-width="2"${cons?' stroke-dasharray="5 4"':''}/>`;
  s+=`<line x1="${x0}" x2="${xe}" y1="${yb}" y2="${yb}" stroke="var(--mute)"/><line x1="${x0}" x2="${x0}" y1="${Tp}" y2="${yb}" stroke="var(--mute)"/>`;
- s+=`<text x="${xe}" y="${H-4}" text-anchor="end">Échéance (années)</text><text x="${L}" y="16">Prix forward${st.type==='fx'?' ('+esc(st.dc)+' par '+esc(st.fc)+')':''}</text>`;
+ s+=`<text x="${xe}" y="${H-4}" text-anchor="end">Échéance (années)</text><text x="${L}" y="16">Prix forward${st.type==='fx'?' ('+esc(st.fc)+'/'+esc(st.dc)+')':''}</text>`;
  // étiquettes de zones, placées du côté où la courbe laisse de la place
  const up=pts[n][1]>=pts[0][1],dn=pts[n][2]>=pts[0][2];
  s+=`<text class="zl halo" x="${up?+x0+12:+xe-12}" y="${Tp+22}" text-anchor="${up?'start':'end'}">Cash-and-carry : F₀ trop cher</text>`;
@@ -450,14 +450,14 @@ function steps(m,p,rB,rL,c,b){
  if(p.type==='fx'){const dc=esc(st.dc),fc=esc(st.fc),y=G(p.rf,T),A=S/y,nq=new Intl.NumberFormat('fr-CH',{maximumFractionDigits:2}).format(N/y),nN=new Intl.NumberFormat('fr-CH',{maximumFractionDigits:2}).format(N),rf='r<sub>f</sub>';
   if(m==='cc'){
    add(0,`Emprunter ${mt(A)} ${dc} à r jusqu'à T`,A);
-   add(0,`Acheter ${nq} ${fc} au comptant à ${nf(S)} ${dc} par ${fc} (${nN} ${fc} / ${gx(p.rf)})`,-A);
+   add(0,`Acheter ${nq} ${fc} au comptant à ${nf(S)} ${fc}/${dc} (${nN} ${fc} / ${gx(p.rf)})`,-A);
    add(0,`Placer les ${nq} ${fc} à ${rf} jusqu'à T : ils deviennent ${nN} ${fc}`,0);
    add(0,`Vendre ${nN} ${fc} à terme à ${nf(F)}, soit ${mt(F)} ${dc}`,0);
    add(T,`Le placement rend ${nN} ${fc}, livrés contre ${mt(F)} ${dc}`,F);
    add(T,`Rembourser l'emprunt en ${dc} : ${mt(A)} × ${gx(p.r)}`,-A*G(p.r,T));
   }else{
    add(0,`Emprunter ${nq} ${fc} à ${rf} jusqu'à T (à rembourser ${nN} ${fc})`,0);
-   add(0,`Vendre ces ${fc} au comptant à ${nf(S)} ${dc} par ${fc}`,A);
+   add(0,`Vendre ces ${fc} au comptant à ${nf(S)} ${fc}/${dc}`,A);
    add(0,`Placer ${mt(A)} ${dc} à r jusqu'à T`,-A);
    add(0,`Acheter ${nN} ${fc} à terme à ${nf(F)}, soit ${mt(F)} ${dc}`,0);
    add(T,`Récupérer le placement en ${dc} : ${mt(A)} × ${gx(p.r)}`,A*G(p.r,T));
@@ -520,7 +520,7 @@ function render(){
  const fx=st.type==='fx';
  $('rlab').innerHTML=fx?`Taux ${esc(st.dc||'domestique')} r (%)`:'Sans risque r (%)';$('rflab').innerHTML=`Taux ${esc(st.fc||'étranger')} r<sub>f</sub> (%)`;
  $('Nlab').textContent=fx?`Nominal (${st.fc||'devise étrangère'})`:'Quantité (unités)';
- document.querySelectorAll('.ul').forEach(e=>e.textContent=fx?`(${st.dc||''} par ${st.fc||''})`:'');
+ document.querySelectorAll('.ul').forEach(e=>e.textContent=fx?`(${st.fc||''}/${st.dc||''})`:'');
 
  const p=params(),V=$('verdict');
  const bad=[];
