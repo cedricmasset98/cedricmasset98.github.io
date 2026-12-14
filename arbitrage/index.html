@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Arbitrage de forwards sur matières premières</title>
-<meta name="claude:search" content="Calculatrice d'arbitrage de contrats forward sur matières premières fondée sur le modèle de coût de portage (cost of carry). On saisit le prix au comptant, le forward de marché, l'échéance, les taux, le taux de stockage proportionnel u dans une barre latérale ; la page vérifie les conditions de non-arbitrage, trace les zones d'arbitrage selon l'échéance et détaille les étapes du cash-and-carry ou du reverse cash-and-carry. Mise en page académique sobre, titres à empattements, onglets numérotés et figures légendées.">
+<title>Arbitrage de forwards</title>
+<meta name="claude:search" content="Outil pédagogique d'arbitrage de contrats forward. Une page d'accueil propose deux vignettes : forwards sur matières premières (coût de portage, frais de stockage, bande de non-arbitrage, convenience yield) et forwards sur devises (parité couverte des taux d'intérêt). Pour chacun, on saisit les paramètres dans une barre latérale, la page vérifie les conditions d'arbitrage, trace les zones selon l'échéance et détaille le cash-and-carry ou le reverse cash-and-carry. Mise en page académique sobre, titres à empattements, onglets numérotés.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -42,10 +42,10 @@ button,input,select{font:inherit;color:inherit}
 </style>
 <header class="top">
   <div class="hd">
-    <div><h1>Arbitrage de forwards sur matières premières</h1><p class="by">Prix à terme, coûts de stockage et stratégies d'arbitrage</p></div>
-    <nav class="links"><a href="https://cedricmasset.ch">cedricmasset.ch</a></nav>
+    <div><h1 id="h1">Arbitrage de forwards</h1><p class="by" id="sub">Choisissez le type de contrat à analyser</p></div>
+    <nav class="links"><a href="#" id="back" hidden>← Tous les arbitrages</a><a href="https://cedricmasset.ch">cedricmasset.ch</a></nav>
   </div>
-  <nav class="tabs scroll" aria-label="Sections">
+  <nav class="tabs scroll" aria-label="Sections" id="tabs">
     <a href="#diagnostic" id="tb-diagnostic"><span>1.</span> Diagnostic</a>
     <a href="#zones" id="tb-zones"><span>2.</span> Zones d'arbitrage</a>
     <a href="#strategie" id="tb-strategie"><span>3.</span> Stratégie</a>
@@ -76,7 +76,36 @@ aside{display:flex;flex-direction:column;gap:20px}
 .lab2{font-size:13px;color:var(--mute)}
 .hint{font-size:13px;color:var(--mute);margin:0;font-style:italic}
 </style>
-<div class="app">
+<style>
+.home{padding:28px max(16px,1.6vw) 48px;max-width:1100px}
+.tiles{display:grid;gap:22px;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr))}
+.tile{display:flex;flex-direction:column;gap:10px;text-align:left;border:1px solid var(--line);border-top:2px solid var(--ink);background:var(--bg);padding:20px 22px 22px;cursor:pointer;font:inherit;color:inherit}
+.tile:hover{background:var(--soft)}
+.tile h2{font-size:23px;font-weight:600;line-height:1.15}
+.tile p{margin:0;color:var(--mute);max-width:52ch}
+.tile .fx{font:18px "Source Serif 4",Georgia,serif;color:var(--ink)}
+.tile .go{margin-top:auto;padding-top:6px;color:var(--link);font-weight:500}
+.tile svg{width:100%;height:90px;display:block}
+</style>
+<section class="home" id="home" hidden>
+  <div class="tiles">
+    <button type="button" class="tile" data-view="com">
+      <svg viewBox="0 0 300 90" aria-hidden="true"><rect x="0" y="0" width="300" height="90" fill="var(--soft)"/><path d="M0,58 C80,52 160,40 300,22 L300,0 L0,0Z" fill="var(--cc)"/><path d="M0,62 C90,60 180,56 300,50 L300,90 L0,90Z" fill="var(--rc)"/><path d="M0,58 C80,52 160,40 300,22" stroke="var(--red)" stroke-width="2" fill="none"/><path d="M0,62 C90,60 180,56 300,50" stroke="var(--blue)" stroke-width="2" fill="none"/><circle cx="190" cy="44" r="5" fill="var(--ink)"/></svg>
+      <h2>Forwards sur matières premières</h2>
+      <p>Coût de portage avec frais de stockage, bande de non-arbitrage, actif de consommation et convenience yield.</p>
+      <span class="fx">F<sub>0</sub> = S<sub>0</sub>·e<sup>(r+u)T</sup></span>
+      <span class="go">Ouvrir →</span>
+    </button>
+    <button type="button" class="tile" data-view="fx">
+      <svg viewBox="0 0 300 90" aria-hidden="true"><rect x="0" y="0" width="300" height="90" fill="var(--soft)"/><path d="M0,40 C100,44 200,50 300,57 L300,0 L0,0Z" fill="var(--cc)"/><path d="M0,40 C100,44 200,50 300,57 L300,90 L0,90Z" fill="var(--rc)"/><path d="M0,40 C100,44 200,50 300,57" stroke="var(--ink)" stroke-width="2" fill="none"/><circle cx="190" cy="34" r="5" fill="var(--ink)"/></svg>
+      <h2>Forwards sur devises</h2>
+      <p>Parité couverte des taux d'intérêt : arbitrage entre change au comptant, change à terme et taux des deux devises.</p>
+      <span class="fx">F<sub>0</sub> = S<sub>0</sub>·(1+r·T) / (1+r<sub>f</sub>·T)</span>
+      <span class="go">Ouvrir →</span>
+    </button>
+  </div>
+</section>
+<div class="app" id="app">
 <aside aria-label="Paramètres">
   <div class="grp">
     <div class="cap">Marché</div>
@@ -98,9 +127,9 @@ aside{display:flex;flex-direction:column;gap:20px}
       <div class="f"><label for="conv">Capitalisation</label>
         <select id="conv" data-k="conv"><option value="cont">Continue</option><option value="ann">Annuelle</option><option value="simp">Simple</option></select></div>
       <div class="f" data-for="yield"><label for="q">Rendement q (%)</label><input id="q" data-k="q" type="number" step="any" inputmode="decimal"></div>
-      <div class="f" data-for="fx"><label for="rf">Taux étranger r<sub>f</sub> (%)</label><input id="rf" data-k="rf" type="number" step="any" inputmode="decimal"></div>
+      <div class="f" data-for="fx"><label for="rf" id="rflab">Taux étranger r<sub>f</sub> (%)</label><input id="rf" data-k="rf" type="number" step="any" inputmode="decimal"></div>
       <div class="f" data-for="com" id="ubox"><label for="u">Stockage u (% par an)</label><input id="u" data-k="u" type="number" step="any" inputmode="decimal"></div>
-      <div class="f full"><span class="lab2">Modèle de stockage</span>
+      <div class="f full" data-for="com"><span class="lab2">Modèle de stockage</span>
         <div class="seg" id="sxseg" role="group" aria-label="Modèle de stockage"><button type="button" data-sx="amt">Frais à l'échéance</button><button type="button" data-sx="exp">Frais payés d'avance</button></div></div>
       <label class="chk" data-for="com"><input type="checkbox" id="cons" data-k="cons"> Actif de consommation (le stock n'est pas vendu pour arbitrer)</label>
       <label class="chk" data-for="com"><input type="checkbox" id="stk" data-k="stk"> Reverse depuis un stock détenu (stockage économisé)</label>
@@ -114,7 +143,7 @@ aside{display:flex;flex-direction:column;gap:20px}
     <p class="hint">Date en années ; seuls les flux avec 0 &lt; t ≤ T comptent.</p>
   </div>
 
-  <div class="grp">
+  <div class="grp" data-for="com">
     <div class="cap">Frictions</div>
     <label class="chk"><input type="checkbox" id="fr" data-k="fr"> Taux d'emprunt et de prêt distincts, coûts de transaction</label>
     <div class="grid" id="frbox">
@@ -225,14 +254,19 @@ h2.sec{font-size:22px;font-weight:600}
     <div class="cols">
       <div class="eq" id="eq"></div>
       <ul class="rules">
-        <li><strong>Cash-and-carry</strong> si F<sub>0</sub> &gt; F<sub>0</sub><sup>sup</sup> : on achète le sous-jacent au comptant en empruntant, on le porte jusqu'à T et on le livre via un forward vendeur.</li>
-        <li><strong>Reverse cash-and-carry</strong> si F<sub>0</sub> &lt; F<sub>0</sub><sup>inf</sup> : on emprunte le sous-jacent, on le vend au comptant, on place le produit et on rachète à terme pour le restituer.</li>
-        <li>Notation : F<sub>0</sub> est le forward coté aujourd'hui, F<sub>0</sub><sup>sup</sup> et F<sub>0</sub><sup>inf</sup> les bornes de non-arbitrage, F<sub>0</sub><sup>NA</sup> le prix de non-arbitrage lorsque les deux bornes coïncident (vente depuis un stock détenu, sans frictions). Avec frictions, on emprunte à r<sub>b</sub>, on prête à r<sub>l</sub> et le coût de transaction c renchérit l'achat (S<sub>0</sub>(1+c)) ou réduit le produit de la vente (S<sub>0</sub>(1−c)).</li>
-        <li>Coûts de stockage : seul le cash-and-carry les supporte, car l'arbitrageur détient l'actif jusqu'à T ; le vendeur à découvert ne les économise pas. Même sans frictions, on obtient donc une bande : S<sub>0</sub>·e<sup>rT</sup> ≤ F<sub>0</sub> ≤ S<sub>0</sub>·e<sup>rT</sup> + u·S<sub>0</sub>·T (montant), ou S<sub>0</sub>·e<sup>rT</sup> ≤ F<sub>0</sub> ≤ S<sub>0</sub>·e<sup>(r+u)T</sup> (frais payés d'avance), en capitalisation continue. Si l'on vend depuis un stock détenu, le stockage est économisé et les deux bornes se rejoignent.</li>
-        <li>Pour un actif de consommation, seule la borne supérieure est contraignante. Un forward plus bas que le coût de portage complet révèle un rendement d'opportunité (convenience yield).</li>
+        <li data-for="com"><strong>Cash-and-carry</strong> si F<sub>0</sub> &gt; F<sub>0</sub><sup>sup</sup> : on achète le sous-jacent au comptant en empruntant, on le porte jusqu'à T et on le livre via un forward vendeur.</li>
+        <li data-for="com"><strong>Reverse cash-and-carry</strong> si F<sub>0</sub> &lt; F<sub>0</sub><sup>inf</sup> : on emprunte le sous-jacent, on le vend au comptant, on place le produit et on rachète à terme pour le restituer.</li>
+        <li data-for="com">Notation : F<sub>0</sub> est le forward coté aujourd'hui, F<sub>0</sub><sup>sup</sup> et F<sub>0</sub><sup>inf</sup> les bornes de non-arbitrage, F<sub>0</sub><sup>NA</sup> le prix de non-arbitrage lorsque les deux bornes coïncident (vente depuis un stock détenu, sans frictions). Avec frictions, on emprunte à r<sub>b</sub>, on prête à r<sub>l</sub> et le coût de transaction c renchérit l'achat (S<sub>0</sub>(1+c)) ou réduit le produit de la vente (S<sub>0</sub>(1−c)).</li>
+        <li data-for="com">Coûts de stockage : seul le cash-and-carry les supporte, car l'arbitrageur détient l'actif jusqu'à T ; le vendeur à découvert ne les économise pas. Même sans frictions, on obtient donc une bande : S<sub>0</sub>·e<sup>rT</sup> ≤ F<sub>0</sub> ≤ S<sub>0</sub>·e<sup>rT</sup> + u·S<sub>0</sub>·T (montant), ou S<sub>0</sub>·e<sup>rT</sup> ≤ F<sub>0</sub> ≤ S<sub>0</sub>·e<sup>(r+u)T</sup> (frais payés d'avance), en capitalisation continue. Si l'on vend depuis un stock détenu, le stockage est économisé et les deux bornes se rejoignent.</li>
+        <li data-for="com">Pour un actif de consommation, seule la borne supérieure est contraignante. Un forward plus bas que le coût de portage complet révèle un rendement d'opportunité (convenience yield).</li>
+        <li data-for="fx"><strong>Cash-and-carry</strong> si F<sub>0</sub> &gt; F<sub>0</sub><sup>NA</sup> : on emprunte en monnaie domestique, on achète la devise au comptant, on la place au taux étranger r<sub>f</sub> et on la vend à terme.</li>
+        <li data-for="fx"><strong>Reverse cash-and-carry</strong> si F<sub>0</sub> &lt; F<sub>0</sub><sup>NA</sup> : on emprunte la devise au taux r<sub>f</sub>, on la convertit au comptant, on place la monnaie domestique au taux r et on rachète la devise à terme pour rembourser l'emprunt.</li>
+        <li data-for="fx">Parité couverte des taux d'intérêt : F<sub>0</sub><sup>NA</sup> = S<sub>0</sub>·(1+r·T)/(1+r<sub>f</sub>·T) en intérêt simple, S<sub>0</sub>·e<sup>(r−r<sub>f</sub>)T</sup> en capitalisation continue. La devise du pays au taux le plus élevé cote en déport à terme.</li>
+        <li data-for="fx">Notation : S<sub>0</sub> et F<sub>0</sub> sont cotés en monnaie domestique par unité de devise étrangère (par exemple CHF par USD) ; r est le taux domestique, r<sub>f</sub> le taux étranger.</li>
       </ul>
     </div>
-    <p class="note" style="margin-top:18px">Hypothèses sur le stockage, selon le modèle choisi : soit des frais à l'échéance, un montant connu u·S<sub>0</sub>·T par unité facturé à T sans intérêts (exemple classique de l'or) ; soit des frais payés d'avance, U = S<sub>0</sub>·(e<sup>uT</sup> − 1) par unité réglé aujourd'hui et financé à r, d'où F<sub>0</sub> = (S<sub>0</sub> + U)·e<sup>rT</sup> = S<sub>0</sub>·e<sup>(r+u)T</sup>. Pas de risque de contrepartie, vente à découvert possible pour les actifs de placement.</p>
+    <p class="note" data-for="fx" style="margin-top:18px">Hypothèses : pas de frictions (pas d'écart achat/vente, même taux pour prêter et emprunter), pas de risque de contrepartie, convertibilité libre.</p>
+    <p class="note" data-for="com" style="margin-top:18px">Hypothèses sur le stockage, selon le modèle choisi : soit des frais à l'échéance, un montant connu u·S<sub>0</sub>·T par unité facturé à T sans intérêts (exemple classique de l'or) ; soit des frais payés d'avance, U = S<sub>0</sub>·(e<sup>uT</sup> − 1) par unité réglé aujourd'hui et financé à r, d'où F<sub>0</sub> = (S<sub>0</sub> + U)·e<sup>rT</sup> = S<sub>0</sub>·e<sup>(r+u)T</sup>. Pas de risque de contrepartie, vente à découvert possible pour les actifs de placement.</p>
   </section>
 </main>
 </div>
@@ -252,10 +286,12 @@ const PRESETS=[
  {type:'com',S:9000,F:9450,T:0.5,r:4.5,sm:'prop',u:3,cons:true,N:25,fr:false},
  {type:'com',S:2600,F:2725,T:1,r:4,sm:'prop',u:0.5,cons:false,N:100,fr:true,rb:4.5,rl:3.5,tc:0.1}
 ];
-let st;
-try{st=Object.assign({},DEF,JSON.parse(localStorage.getItem('fwdarb2')||'{}'))}catch(e){st=Object.assign({},DEF)}
-st.type='com';st.sm='prop';if(st.sx!=='exp')st.sx='amt';
-const save=()=>{try{localStorage.setItem('fwdarb2',JSON.stringify(st))}catch(e){}};
+const DEFX={type:'fx',conv:'simp',S:0.80,F:0.78,T:1,r:0.25,rf:3.75,N:1000000,dc:'CHF',fc:'USD',fr:false,u:0,stk:false,cons:false,sm:'prop',sx:'amt',q:0,div:[],sto:[]};
+const ST={com:Object.assign({},DEF),fx:Object.assign({},DEFX)};
+try{const o=JSON.parse(localStorage.getItem('fwdarb3')||'null');if(o){Object.assign(ST.com,o.com||{});Object.assign(ST.fx,o.fx||{})}else Object.assign(ST.com,JSON.parse(localStorage.getItem('fwdarb2')||'{}'))}catch(e){}
+ST.com.type='com';ST.com.sm='prop';if(ST.com.sx!=='exp')ST.com.sx='amt';ST.fx.type='fx';ST.fx.fr=false;
+let st=ST.com,view='home';
+const save=()=>{try{localStorage.setItem('fwdarb3',JSON.stringify(ST))}catch(e){}};
 
 const G=(r,t)=>st.conv==='cont'?Math.exp(r*t):st.conv==='ann'?Math.pow(1+r,t):1+r*t;
 const Gi=(x,t)=>st.conv==='cont'?Math.log(x)/t:st.conv==='ann'?Math.pow(x,1/t)-1:(x-1)/t;
@@ -338,12 +374,30 @@ function steps(m,p,rB,rL,c,b){
  const S=p.S,F=p.F,T=p.T,N=p.N,R=[],add=(t,a,v)=>R.push({t,a,v});
  const RB=st.fr?'r<sub>b</sub>':'r',RL=st.fr?'r<sub>l</sub>':'r',cc=c?' (coût de transaction inclus)':'';
  const fq=q=>new Intl.NumberFormat('fr-CH',{maximumFractionDigits:4}).format(q);
- const un=q=>`${fq(q)} unité${q>=2?'s':''}`,mt=x=>nf(x*N);
+ const un=q=>`${fq(q)} unité${q>=2?'s':''}`,mt=x=>nf(x*N,p.type==='fx'?2:dec);
  const fwd=(dir)=>`${dir} le forward : ${dir==='Vendre'?'livrer':'recevoir'} ${un(N)} à T à ${nf(F)} par unité, soit ${mt(F)}`;
  const dz=v=>new Intl.NumberFormat('fr-CH',{maximumFractionDigits:6}).format(v),tT=dz(T);
  const gx=r=>st.conv==='cont'?`e<sup>${dz(r)}×${tT}</sup>`:st.conv==='ann'?`(1 + ${dz(r)})<sup>${tT}</sup>`:`(1 + ${dz(r)} × ${tT})`;
  const ex=p.sx==='exp',pl=N>=2,ces=pl?`ces ${un(N)}`:'cette unité',les=pl?`les ${un(N)}`:'l\'unité',pr=pl?'les':'la';
  const U=ex?S*(G(p.u,T)-1):0,K=ex?0:p.u*S*T;
+ if(p.type==='fx'){const dc=esc(st.dc),fc=esc(st.fc),y=G(p.rf,T),A=S/y,nq=new Intl.NumberFormat('fr-CH',{maximumFractionDigits:2}).format(N/y),nN=new Intl.NumberFormat('fr-CH',{maximumFractionDigits:2}).format(N),rf='r<sub>f</sub>';
+  if(m==='cc'){
+   add(0,`Emprunter ${mt(A)} ${dc} à r jusqu'à T`,A);
+   add(0,`Acheter ${nq} ${fc} au comptant à ${nf(S)} ${dc} par ${fc} (${nN} ${fc} / ${gx(p.rf)})`,-A);
+   add(0,`Placer les ${nq} ${fc} à ${rf} jusqu'à T : ils deviennent ${nN} ${fc}`,0);
+   add(0,`Vendre ${nN} ${fc} à terme à ${nf(F)}, soit ${mt(F)} ${dc}`,0);
+   add(T,`Le placement rend ${nN} ${fc}, livrés contre ${mt(F)} ${dc}`,F);
+   add(T,`Rembourser l'emprunt en ${dc} : ${mt(A)} × ${gx(p.r)}`,-A*G(p.r,T));
+  }else{
+   add(0,`Emprunter ${nq} ${fc} à ${rf} jusqu'à T (à rembourser ${nN} ${fc})`,0);
+   add(0,`Vendre ces ${fc} au comptant à ${nf(S)} ${dc} par ${fc}`,A);
+   add(0,`Placer ${mt(A)} ${dc} à r jusqu'à T`,-A);
+   add(0,`Acheter ${nN} ${fc} à terme à ${nf(F)}, soit ${mt(F)} ${dc}`,0);
+   add(T,`Récupérer le placement en ${dc} : ${mt(A)} × ${gx(p.r)}`,A*G(p.r,T));
+   add(T,`Payer ${mt(F)} ${dc}, recevoir ${nN} ${fc} et rembourser l'emprunt en ${fc}`,-F);
+  }
+  return R;
+ }
  const Kt=`u × S<sub>0</sub> × T = ${dz(p.u)} × ${mt(S)} × ${tT}`,Ut=`U = ${mt(S)} × (${gx(p.u)} − 1)`;
  if(m==='cc'){const A=S*(1+c);
   add(0,`Emprunter ${mt(A+U)} à ${RB} jusqu'à T`,A+U);
@@ -397,7 +451,7 @@ function render(){
  $('ubox').hidden=!(st.type==='com'&&st.sm==='prop');
  $('frbox').hidden=!st.fr;
  const fx=st.type==='fx';
- $('rlab').innerHTML=fx?`Taux domestique r (%)`:'Sans risque r (%)';
+ $('rlab').innerHTML=fx?`Taux ${esc(st.dc||'domestique')} r (%)`:'Sans risque r (%)';$('rflab').innerHTML=`Taux ${esc(st.fc||'étranger')} r<sub>f</sub> (%)`;
  $('Nlab').textContent=fx?`Nominal (${st.fc||'devise étrangère'})`:'Quantité (unités)';
  document.querySelectorAll('.ul').forEach(e=>e.textContent=fx?`(${st.dc||''} par ${st.fc||''})`:'');
 
@@ -431,7 +485,7 @@ function render(){
 
  if(m==='cc'||m==='rcc'){
   V.className='panel verdict hot';
-  V.innerHTML=`<span class="tag">${m==='cc'?'Cash-and-carry':'Reverse cash-and-carry'}</span><h2>${m==='cc'?'Le forward est trop cher':'Le forward est trop bon marché'}</h2><p>Profit sans risque de <strong>${nf(prof)}${ccy}</strong> par ${unit} à l'échéance, soit <strong>${nf(tot,2)}${ccy}</strong> pour ${nf(p.N,0)} ${unit}${p.N>1?'s':''} (valeur actuelle ${nf(pvp,2)}${ccy}).</p>`;
+  V.innerHTML=`<span class="tag">${m==='cc'?'Cash-and-carry':'Reverse cash-and-carry'}</span><h2>${m==='cc'?'Le forward est trop cher':'Le forward est trop bon marché'}</h2><p>Profit sans risque de <strong>${nf(prof)}${ccy}</strong> par ${unit} à l'échéance, soit <strong>${nf(tot,2)}${ccy}</strong> pour ${nf(p.N,0)} ${unit}${p.N>1&&!fx?'s':''} (valeur actuelle ${nf(pvp,2)}${ccy}).</p>`;
  }else if(m==='cons'){
   V.className='panel verdict';
   V.innerHTML=`<span class="tag">Pas d'arbitrage exploitable</span><h2>Forward sous le coût de portage</h2><p>Le reverse cash-and-carry exigerait de vendre le stock d'un actif de consommation, ce que ses détenteurs refusent. L'écart traduit un rendement d'opportunité implicite de <strong>${pf(cy)}</strong> par an.</p>`;
@@ -453,7 +507,7 @@ function render(){
 
  // chiffres clés
  const rr=repo(p);
- const K=[[st.stk?'Prix de non-arbitrage F<sub>0</sub><sup>NA</sup>':'Coût de portage complet',nf(Fs)+ccy],['Forward coté F<sub>0</sub>',nf(p.F)+ccy]];
+ const K=[[st.stk||fx?'Prix de non-arbitrage F<sub>0</sub><sup>NA</sup>':'Coût de portage complet',nf(Fs)+ccy],['Forward coté F<sub>0</sub>',nf(p.F)+ccy]];
  if(band)K.splice(2,0,['Borne inférieure F<sub>0</sub><sup>inf</sup>',nf(b.lo)],['Borne supérieure F<sub>0</sub><sup>sup</sup>',nf(b.hi)]);
  if(st.type==='com')K.push(['Convenience yield implicite',pf(cy)]);
  if(st.type==='div'||(st.type==='com'&&st.sm==='fix'))K.push([st.type==='div'?'VA des revenus I':'VA du stockage U',nf(pv(p.fl,p.r))]);
@@ -472,10 +526,11 @@ function render(){
  ].join('');
 
  // étapes
+ const sgd=x=>x===0?'0':(x>0?'+':'−')+nf(Math.abs(x),fx?2:dec);
  const SB=$('stbody');
  if(m==='cc'||m==='rcc'){
   $('sth').textContent=m==='cc'?'Étapes du cash-and-carry':'Étapes du reverse cash-and-carry';
-  $('stlead').innerHTML=`Flux pour ${nf(p.N,0)} ${unit}${p.N>1?'s':''}${fx?' en '+esc(st.dc):''}. Le montage ne coûte rien aujourd'hui, les flux intermédiaires s'annulent et le solde à T est le profit d'arbitrage.`+(p.out?` ${p.out} flux hors de ]0 ; T] ${p.out>1?'sont ignorés':'est ignoré'}.`:'');
+  $('stlead').innerHTML=`Flux pour ${nf(p.N,0)} ${unit}${p.N>1&&!fx?'s':''}${fx?' en '+esc(st.dc):''}. Le montage ne coûte rien aujourd'hui, les flux intermédiaires s'annulent et le solde à T est le profit d'arbitrage.`+(p.out?` ${p.out} flux hors de ]0 ; T] ${p.out>1?'sont ignorés':'est ignoré'}.`:'');
   const R=steps(m,p,rB,rL,c,b),grp={};
   R.forEach(x=>{const k=x.t===-1?'mid':Math.abs(x.t-p.T)<1e-12?'T':String(x.t);(grp[k]=grp[k]||{t:x.t,k,rows:[]}).rows.push(x)});
   const rank=g=>g.k==='T'?1e9:g.t===0?-2:g.t===-1?-1:g.t;
@@ -483,8 +538,8 @@ function render(){
   SB.innerHTML='<div class="dates">'+gl.map(g=>{
    const title=g.k==='T'?`À l'échéance, T = ${tf(p.T)} an${p.T>=2?'s':''}`:g.t===0?'Aujourd\'hui, t = 0':g.t===-1?'Pendant la durée du contrat':`t = ${tf(g.t)} an${g.t>=2?'s':''}`;
    const vs=g.rows.filter(x=>x.v!==null);const s=vs.reduce((a,x)=>a+x.v*p.N,0);
-   const body=g.rows.map(x=>`<tr><td>${x.a}</td><td class="v">${x.v===null?'—':sg(x.v*p.N)}</td></tr>`).join('');
-   const totr=vs.length?`<tr class="tot${g.k==='T'?' hot':''}"><td>${g.k==='T'?'Profit d\'arbitrage':'Solde'}</td><td class="v">${sg(Math.abs(s)<1e-9*p.S*p.N?0:s)}</td></tr>`:'';
+   const body=g.rows.map(x=>`<tr><td>${x.a}</td><td class="v">${x.v===null?'—':sgd(x.v*p.N)}</td></tr>`).join('');
+   const totr=vs.length?`<tr class="tot${g.k==='T'?' hot':''}"><td>${g.k==='T'?'Profit d\'arbitrage':'Solde'}</td><td class="v">${sgd(Math.abs(s)<1e-9*p.S*p.N?0:s)}</td></tr>`:'';
    return `<div class="date"><h3>${title}</h3><table class="stack"><thead><tr><th>Opération</th><th class="v">Flux</th></tr></thead><tbody>${body}${totr}</tbody></table></div>`}).join('')+'</div>';
  }else{
   $('sth').textContent='Aucune stratégie à exécuter';
@@ -495,7 +550,7 @@ function render(){
  // formules
  const NA='F<sub>0</sub><sup>NA</sup>',SUP='F<sub>0</sub><sup>sup</sup>',INF='F<sub>0</sub><sup>inf</sup>';
  let e='';
- if(!band)e+=`<div>${fm('','r','U',NA)}<small>Prix de non-arbitrage : les deux bornes coïncident · = ${nf(Fs)}</small></div>`;
+ if(!band)e+=`<div>${fm('','r','U',NA)}<small>${st.type==='fx'?'Parité couverte des taux d\'intérêt':'Prix de non-arbitrage : les deux bornes coïncident'} · = ${nf(Fs)}</small></div>`;
  else{
   if(st.fr)e+=`<div>${fm('','r','U',st.stk?NA:'Portage complet')}<small>${st.stk?'Prix de non-arbitrage sans frictions':'Coût de portage complet, sans frictions'} · = ${nf(Fs)}</small></div>`;
   const ns=!st.stk;
@@ -530,10 +585,13 @@ document.addEventListener('click',e=>{
 });
 
 const ro=new ResizeObserver(()=>draw());ro.observe(svg);
+const TITLES={home:['Arbitrage de forwards','Choisissez le type de contrat à analyser'],com:['Arbitrage de forwards sur matières premières','Prix à terme, coûts de stockage et stratégies d\'arbitrage'],fx:['Arbitrage de forwards sur devises','Parité couverte des taux d\'intérêt et stratégies d\'arbitrage']};
+function setView(v){view=v;const h=v==='home';$('home').hidden=!h;$('app').hidden=h;$('tabs').hidden=h;$('back').hidden=h;$('h1').textContent=TITLES[v][0];$('sub').textContent=TITLES[v][1];document.title=TITLES[v][0];if(!h){st=ST[v];fill();render();draw()}window.scrollTo(0,0)}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-view]');if(t){setView(t.dataset.view)}else if(e.target.closest('#back')){e.preventDefault();setView('home')}});
 const TABS=['diagnostic','zones','strategie','formules'];
 function showTab(){const h=location.hash.slice(1),cur=TABS.includes(h)?h:'diagnostic';TABS.forEach(t=>{$('tab-'+t).hidden=t!==cur;$('tb-'+t).setAttribute('aria-current',t===cur?'page':'false')});draw()}
 window.addEventListener('hashchange',showTab);showTab();
-fill();render();
+fill();render();setView('home');
 }
 </script>
 </body>
