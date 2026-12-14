@@ -557,6 +557,9 @@ function render(){
   e+=`<div>${fm(st.fr?'(1+c)':'',st.fr?'r<sub>b</sub>':'r',st.fr?'U<sub>l</sub>':'U',SUP)}<small>Cash-and-carry : l'acheteur paie le stockage${!st.fr&&ns?' (coût de portage complet)':''} · = ${nf(b.hi)}</small></div>`;
   e+=`<div>${fm(st.fr?'(1−c)':'',st.fr?'r<sub>l</sub>':'r',st.fr?'U<sub>b</sub>':'U',INF,ns)}<small>Reverse cash-and-carry : ${ns?'la vente à découvert n\'économise aucun stockage':'vente depuis un stock, stockage économisé'} · = ${nf(b.lo)}</small></div>`;
  }
+ if(st.type==='fx'){const dc=esc(st.dc),fc=esc(st.fc),L=G(p.r,p.T),Rr=G(p.rf,p.T)*p.F/p.S,d6=v=>nf(v,6);
+  e+=`<div>${gs('r')} = <span style="white-space:nowrap">(1 / S<sub>0</sub>) · ${gs('r<sub>f</sub>')} · F<sub>0</sub></span><small>Placer 1 ${dc} au taux domestique doit rapporter autant que le convertir en ${fc} au comptant (1 / S<sub>0</sub>), le placer au taux r<sub>f</sub> et le reconvertir à terme (F<sub>0</sub>). Avec le forward coté : ${d6(L)} ${Math.abs(L-Rr)<1e-9?'=':L<Rr?'<':'>'} ${d6(Rr)}${Math.abs(L-Rr)<1e-9?'':L<Rr?' : le placement via la devise rapporte davantage, d\'où le cash-and-carry':' : le placement domestique rapporte davantage, d\'où le reverse cash-and-carry'}.</small></div>`;
+ }
  e+=`<div><small>Notation : F<sub>0</sub> est le forward coté aujourd'hui (l'indice 0 désigne la date d'observation).${st.sx==='exp'?` Stockage payé d'avance : U = S<sub>0</sub>·(${gs('u')} − 1) = ${nf(p.S*(G(p.u,p.T)-1))} par unité.`:''} Convention : ${st.conv==='cont'?'capitalisation continue':st.conv==='ann'?'capitalisation annuelle composée':'intérêt simple'}.</small></div>`;
  $('eq').innerHTML=e;
 }
