@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Arbitrage</title>
-<meta name="claude:search" content="Outil pédagogique d'arbitrage de contrats forward. Une page d'accueil propose deux vignettes : forwards sur matières premières (coût de portage, frais de stockage, bande de non-arbitrage, convenience yield) et forwards sur devises (parité couverte des taux d'intérêt). Pour chacun, on saisit les paramètres dans une barre latérale, la page vérifie les conditions d'arbitrage, trace les zones selon l'échéance et détaille le cash-and-carry ou le reverse cash-and-carry. Mise en page académique sobre, titres à empattements, onglets numérotés.">
+<meta name="claude:search" content="Outil pédagogique d'arbitrage de contrats forward. Une page d'accueil propose deux vignettes : forwards sur matières premières (coût de portage, frais de stockage, bande de non-arbitrage, convenience yield) et forwards sur devises (covered interest rate parity). Pour chacun, on saisit les paramètres dans une barre latérale, la page vérifie les conditions d'arbitrage, trace les zones selon l'échéance et détaille le cash-and-carry ou le reverse cash-and-carry. Mise en page académique sobre, titres à empattements, onglets numérotés.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -328,7 +328,7 @@ h2.sec{font-size:22px;font-weight:600}
         <li data-for="com">Pour un actif de consommation, seule la borne supérieure est contraignante. Un forward plus bas que le coût de portage complet révèle un rendement d'opportunité (convenience yield).</li>
         <li data-for="fx"><strong>Cash-and-carry</strong> si F<sub>0</sub> &gt; F<sub>0</sub><sup>NA</sup> : on emprunte en monnaie domestique, on achète la devise au comptant, on la place au taux étranger r<sub>f</sub> et on la vend à terme.</li>
         <li data-for="fx"><strong>Reverse cash-and-carry</strong> si F<sub>0</sub> &lt; F<sub>0</sub><sup>NA</sup> : on emprunte la devise au taux r<sub>f</sub>, on la convertit au comptant, on place la monnaie domestique au taux r et on rachète la devise à terme pour rembourser l'emprunt.</li>
-        <li data-for="fx">Parité couverte des taux d'intérêt : F<sub>0</sub><sup>NA</sup> = S<sub>0</sub>·(1+r·T)/(1+r<sub>f</sub>·T) en intérêt simple, S<sub>0</sub>·e<sup>(r−r<sub>f</sub>)T</sup> en capitalisation continue. La devise du pays au taux le plus élevé cote en déport à terme.</li>
+        <li data-for="fx">Covered interest rate parity : F<sub>0</sub><sup>NA</sup> = S<sub>0</sub>·(1+r·T)/(1+r<sub>f</sub>·T) en intérêt simple, S<sub>0</sub>·e<sup>(r−r<sub>f</sub>)T</sup> en capitalisation continue. La devise du pays au taux le plus élevé cote en déport à terme.</li>
         <li data-for="fx">Notation : S<sub>0</sub> et F<sub>0</sub> sont cotés en monnaie domestique par unité de devise étrangère (par exemple USD/CHF : le prix d'un USD en CHF) ; r est le taux domestique, r<sub>f</sub> le taux étranger.</li>
       </ul>
     </div>
@@ -617,7 +617,7 @@ function render(){
  // formules
  const NA='F<sub>0</sub><sup>NA</sup>',SUP='F<sub>0</sub><sup>sup</sup>',INF='F<sub>0</sub><sup>inf</sup>';
  let e='';
- if(!band)e+=`<div>${fm('','r','U',NA)}<small>${st.type==='fx'?'Parité couverte des taux d\'intérêt':'Prix de non-arbitrage : les deux bornes coïncident'} · = ${nf(Fs)}</small></div>`;
+ if(!band)e+=`<div>${fm('','r','U',NA)}<small>${st.type==='fx'?'Covered interest rate parity':'Prix de non-arbitrage : les deux bornes coïncident'} · = ${nf(Fs)}</small></div>`;
  else{
   if(st.fr)e+=`<div>${fm('','r','U',st.stk?NA:'Portage complet')}<small>${st.stk?'Prix de non-arbitrage sans frictions':'Coût de portage complet, sans frictions'} · = ${nf(Fs)}</small></div>`;
   const ns=!st.stk;
@@ -655,7 +655,7 @@ document.addEventListener('click',e=>{
 });
 
 const ro=new ResizeObserver(()=>draw());ro.observe(svg);
-const TITLES={home:['Arbitrage','Choisissez le type de contrat à analyser'],com:['Arbitrage de forwards sur matières premières','Prix à terme, coûts de stockage et stratégies d\'arbitrage'],fx:['Arbitrage de forwards sur devises','Parité couverte des taux d\'intérêt et stratégies d\'arbitrage']};
+const TITLES={home:['Arbitrage','Choisissez le type de contrat à analyser'],com:['Arbitrage de forwards sur matières premières','Prix à terme, coûts de stockage et stratégies d\'arbitrage'],fx:['Arbitrage de forwards sur devises','Covered interest rate parity et stratégies d\'arbitrage']};
 function setView(v){view=v;const h=v==='home';$('home').hidden=!h;$('app').hidden=h;$('tabs').hidden=h;$('back').hidden=h;$('crumbsep').hidden=h;$('crumb').hidden=h;$('crumb').textContent=h?'':(v==='com'?'Matières premières':'Devises');h?$('crumbhome').setAttribute('aria-current','page'):$('crumbhome').removeAttribute('aria-current');if(!h)$('crumb').setAttribute('aria-current','page');$('h1').textContent=TITLES[v][0];$('sub').textContent=TITLES[v][1];document.title=TITLES[v][0];if(!h){st=ST[v];fill();render();draw()}window.scrollTo(0,0)}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-view]');if(t){setView(t.dataset.view)}else if(e.target.closest('#back,#crumbhome')){e.preventDefault();setView('home')}});
 const TABS=['diagnostic','zones','strategie','formules'];
