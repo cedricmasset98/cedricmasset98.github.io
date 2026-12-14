@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Arbitrage de forwards</title>
+<title>Arbitrage</title>
 <meta name="claude:search" content="Outil pédagogique d'arbitrage de contrats forward. Une page d'accueil propose deux vignettes : forwards sur matières premières (coût de portage, frais de stockage, bande de non-arbitrage, convenience yield) et forwards sur devises (parité couverte des taux d'intérêt). Pour chacun, on saisit les paramètres dans une barre latérale, la page vérifie les conditions d'arbitrage, trace les zones selon l'échéance et détaille le cash-and-carry ou le reverse cash-and-carry. Mise en page académique sobre, titres à empattements, onglets numérotés.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -29,21 +29,34 @@ button,input,select{font:inherit;color:inherit}
 <body>
 
 <style>
-.top{border-bottom:1px solid var(--line)}
-.hd{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;padding:18px max(16px,1.6vw) 0}
-.hd h1{font-size:clamp(26px,3vw,32px);font-weight:600;line-height:1.1}
-.by{margin:6px 0 0;font:italic 16px "Source Serif 4",Georgia,serif;color:var(--mute)}
-.links{display:flex;gap:20px;font-size:14px;padding-top:8px}
-.tabs{display:flex;gap:4px;padding:14px max(16px,1.6vw) 0}
-.tabs a{flex:none;display:block;padding:10px 14px 12px;color:var(--mute);text-decoration:none;font-size:16px;border-bottom:2px solid transparent}
-.tabs a:first-child{padding-left:0}
+.top{background:var(--soft);border-bottom:1px solid var(--line)}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:10px max(16px,1.6vw);border-bottom:1px solid var(--line);font-size:13.5px;color:var(--mute)}
+.crumbs{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.crumbs a{color:var(--mute);text-decoration:none}
+.crumbs a:hover{color:var(--ink);text-decoration:underline}
+.crumbs .sep{opacity:.5}
+.crumbs [aria-current]{color:var(--ink);font-weight:500}
+#back{color:var(--ink);text-decoration:none;font-weight:500;border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:5px 14px}
+#back:hover{border-color:var(--ink)}
+.hd{padding:26px max(16px,1.6vw) 22px;display:flex;align-items:flex-end;gap:18px}
+.hd .mark{flex:none;width:44px;height:44px}
+.hd h1{font-size:clamp(28px,3.4vw,38px);font-weight:600;line-height:1.05;letter-spacing:-.01em}
+.by{margin:6px 0 0;font:italic 17px "Source Serif 4",Georgia,serif;color:var(--mute)}
+.tabs{display:flex;gap:6px;padding:0 max(16px,1.6vw)}
+.tabs a{flex:none;display:block;padding:10px 16px 11px;color:var(--mute);text-decoration:none;font-size:15.5px;border:1px solid transparent;border-bottom:0;border-radius:6px 6px 0 0;margin-bottom:-1px}
+.tabs a:hover{color:var(--ink)}
 .tabs a span{font-size:13px;margin-right:4px}
-.tabs a[aria-current=page]{color:var(--ink);font-weight:600;border-bottom-color:var(--ink)}
+.tabs a[aria-current=page]{color:var(--ink);font-weight:600;background:var(--bg);border-color:var(--line)}
+@media(max-width:600px){.hd .mark{display:none}}
 </style>
 <header class="top">
+  <div class="bar">
+    <nav class="crumbs" aria-label="Fil d'Ariane"><a href="https://cedricmasset.ch">cedricmasset.ch</a><span class="sep">/</span><a href="#" id="crumbhome" aria-current="page">Arbitrage</a><span class="sep" id="crumbsep" hidden>/</span><span id="crumb" hidden></span></nav>
+    <a href="#" id="back" hidden>← Tous les arbitrages</a>
+  </div>
   <div class="hd">
-    <div><h1 id="h1">Arbitrage de forwards</h1><p class="by" id="sub">Choisissez le type de contrat à analyser</p></div>
-    <nav class="links"><a href="#" id="back" hidden>← Tous les arbitrages</a><a href="https://cedricmasset.ch">cedricmasset.ch</a></nav>
+    <svg class="mark" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="6" fill="var(--ink)"/><path d="M8,30 C16,27 26,21 36,12" stroke="#ff8a8a" stroke-width="2.5" fill="none"/><path d="M8,32 C16,31 26,29 36,26" stroke="#8ab8ff" stroke-width="2.5" fill="none"/><circle cx="26" cy="33" r="3" fill="#fff"/></svg>
+    <div><h1 id="h1">Arbitrage</h1><p class="by" id="sub">Choisissez le type de contrat à analyser</p></div>
   </div>
   <nav class="tabs scroll" aria-label="Sections" id="tabs">
     <a href="#diagnostic" id="tb-diagnostic"><span>1.</span> Diagnostic</a>
@@ -77,31 +90,84 @@ aside{display:flex;flex-direction:column;gap:20px}
 .hint{font-size:13px;color:var(--mute);margin:0;font-style:italic}
 </style>
 <style>
-.home{padding:28px max(16px,1.6vw) 48px;max-width:1100px}
-.tiles{display:grid;gap:22px;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr))}
-.tile{display:flex;flex-direction:column;gap:10px;text-align:left;border:1px solid var(--line);border-top:2px solid var(--ink);background:var(--bg);padding:20px 22px 22px;cursor:pointer;font:inherit;color:inherit}
-.tile:hover{background:var(--soft)}
-.tile h2{font-size:23px;font-weight:600;line-height:1.15}
-.tile p{margin:0;color:var(--mute);max-width:52ch}
-.tile .fx{font:18px "Source Serif 4",Georgia,serif;color:var(--ink)}
-.tile .go{margin-top:auto;padding-top:6px;color:var(--link);font-weight:500}
-.tile svg{width:100%;height:90px;display:block}
+.home{padding:30px max(16px,1.6vw) 56px;max-width:1240px}
+.intro{display:grid;gap:10px 48px;grid-template-columns:minmax(0,1fr);align-items:end;margin-bottom:28px}
+@media(min-width:900px){.intro{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}}
+.intro h2{font-size:clamp(28px,3.4vw,40px);font-weight:600;line-height:1.08}
+.intro p{margin:0;font:18px/1.5 "Source Serif 4",Georgia,serif;color:var(--mute);max-width:56ch}
+.tiles{display:grid;gap:24px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.tile{display:flex;flex-direction:column;text-align:left;border:1px solid var(--line);background:var(--bg);padding:0;cursor:pointer;font:inherit;color:inherit;transition:border-color .15s,box-shadow .15s}
+.tile:hover{border-color:var(--ink);box-shadow:0 10px 28px -18px rgba(0,0,0,.45)}
+.tile .pic{display:block;background:var(--soft);border-bottom:1px solid var(--line)}
+.tile svg{display:block;width:100%;height:auto}
+.tile .body{display:flex;flex-direction:column;gap:12px;padding:20px 24px 24px;flex:1}
+.tile .kind{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.tile h3{font:600 26px/1.12 "Source Serif 4",Georgia,serif;margin:0}
+.tile .d{color:var(--mute);max-width:58ch}
+.tile .eqn{display:block;font:19px "Source Serif 4",Georgia,serif;padding:10px 14px;background:var(--soft);border-left:2px solid var(--ink)}
+.tile .chips{display:flex;flex-wrap:wrap;gap:6px}
+.tile .chips span{font-size:13px;padding:3px 10px;border:1px solid var(--line);border-radius:999px;color:var(--mute)}
+.tile .go{margin-top:auto;padding-top:6px;display:inline-flex;align-self:flex-start;align-items:center;gap:8px;background:var(--ink);color:var(--bg);border-radius:999px;padding:9px 18px;font-weight:500;font-size:15px}
+.tile .go::after{content:"→"}
+.tile svg text{font:12px Inter,system-ui,sans-serif;fill:var(--mute)}
+.tile svg text.b{font-weight:600;fill:var(--ink)}
+.tile svg text.s{font:15px "Source Serif 4",Georgia,serif;fill:var(--ink)}
+.princ{margin-top:40px;border-top:1px solid var(--ink);padding-top:16px}
+.princ h2{font-size:22px;font-weight:600;margin-bottom:14px}
+.steps3{display:grid;gap:18px 32px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.steps3 div{border-left:2px solid var(--line);padding-left:14px}
+.steps3 b{display:block;font:600 18px "Source Serif 4",Georgia,serif;margin-bottom:4px}
+.steps3 p{margin:0;color:var(--mute);font-size:15px}
+.steps3 .r{color:var(--red)}.steps3 .bl2{color:var(--blue)}
 </style>
 <section class="home" id="home" hidden>
   <div class="tiles">
     <button type="button" class="tile" data-view="com">
-      <svg viewBox="0 0 300 90" aria-hidden="true"><rect x="0" y="0" width="300" height="90" fill="var(--soft)"/><path d="M0,58 C80,52 160,40 300,22 L300,0 L0,0Z" fill="var(--cc)"/><path d="M0,62 C90,60 180,56 300,50 L300,90 L0,90Z" fill="var(--rc)"/><path d="M0,58 C80,52 160,40 300,22" stroke="var(--red)" stroke-width="2" fill="none"/><path d="M0,62 C90,60 180,56 300,50" stroke="var(--blue)" stroke-width="2" fill="none"/><circle cx="190" cy="44" r="5" fill="var(--ink)"/></svg>
-      <h2>Forwards sur matières premières</h2>
-      <p>Coût de portage avec frais de stockage, bande de non-arbitrage, actif de consommation et convenience yield.</p>
-      <span class="fx">F<sub>0</sub> = S<sub>0</sub>·e<sup>(r+u)T</sup></span>
-      <span class="go">Ouvrir →</span>
+      <span class="pic"><svg viewBox="0 0 520 200" aria-hidden="true">
+        <path d="M40,118 C180,104 330,78 500,38 L500,14 L40,14Z" fill="var(--cc)"/>
+        <path d="M40,124 C180,120 330,112 500,100 L500,172 L40,172Z" fill="var(--rc)"/>
+        <path d="M40,118 C180,104 330,78 500,38 L500,100 C330,112 180,120 40,124Z" fill="var(--bg)"/>
+        <path d="M40,118 C180,104 330,78 500,38" stroke="var(--red)" stroke-width="2.5" fill="none"/>
+        <path d="M40,124 C180,120 330,112 500,100" stroke="var(--blue)" stroke-width="2.5" fill="none"/>
+        <line x1="40" y1="172" x2="500" y2="172" stroke="var(--mute)"/><line x1="40" y1="14" x2="40" y2="172" stroke="var(--mute)"/>
+        <line x1="330" y1="14" x2="330" y2="172" stroke="var(--mute)" stroke-dasharray="3 4"/>
+        <circle cx="330" cy="140" r="7" fill="var(--ink)" stroke="var(--bg)" stroke-width="2"/>
+        <text class="b" x="56" y="38">Cash-and-carry</text>
+        <text class="b" x="484" y="158" text-anchor="end">Reverse cash-and-carry</text>
+        <text x="420" y="88" text-anchor="middle">bande de non-arbitrage</text>
+        <text x="342" y="136">F₀ coté</text>
+        <text x="500" y="190" text-anchor="end">échéance T</text>
+      </svg></span>
+      <span class="body">
+        <h3>Forwards sur matières premières</h3>
+        <span class="d">Frais de stockage à l'échéance ou payés d'avance, bande de non-arbitrage, actif de consommation et convenience yield.</span>
+        <span class="eqn">S<sub>0</sub>·e<sup>rT</sup> ≤ F<sub>0</sub> ≤ S<sub>0</sub>·e<sup>(r+u)T</sup></span>
+        <span class="go">Ouvrir</span>
+      </span>
     </button>
     <button type="button" class="tile" data-view="fx">
-      <svg viewBox="0 0 300 90" aria-hidden="true"><rect x="0" y="0" width="300" height="90" fill="var(--soft)"/><path d="M0,40 C100,44 200,50 300,57 L300,0 L0,0Z" fill="var(--cc)"/><path d="M0,40 C100,44 200,50 300,57 L300,90 L0,90Z" fill="var(--rc)"/><path d="M0,40 C100,44 200,50 300,57" stroke="var(--ink)" stroke-width="2" fill="none"/><circle cx="190" cy="34" r="5" fill="var(--ink)"/></svg>
-      <h2>Forwards sur devises</h2>
-      <p>Parité couverte des taux d'intérêt : arbitrage entre change au comptant, change à terme et taux des deux devises.</p>
-      <span class="fx">F<sub>0</sub> = S<sub>0</sub>·(1+r·T) / (1+r<sub>f</sub>·T)</span>
-      <span class="go">Ouvrir →</span>
+      <span class="pic"><svg viewBox="0 0 520 200" aria-hidden="true">
+        <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10Z" fill="var(--ink)"/></marker></defs>
+        <rect x="24" y="34" width="96" height="40" rx="4" fill="var(--bg)" stroke="var(--ink)"/><text class="s" x="72" y="60" text-anchor="middle">1 CHF</text>
+        <rect x="400" y="34" width="96" height="40" rx="4" fill="var(--bg)" stroke="var(--ink)"/><text class="s" x="448" y="60" text-anchor="middle">CHF à T</text>
+        <line x1="122" y1="54" x2="396" y2="54" stroke="var(--ink)" stroke-width="2" marker-end="url(#ah)"/>
+        <text class="b" x="260" y="44" text-anchor="middle">placer à r</text>
+        <rect x="24" y="130" width="96" height="40" rx="4" fill="var(--bg)" stroke="var(--blue)"/><text class="s" x="72" y="156" text-anchor="middle">USD</text>
+        <rect x="400" y="130" width="96" height="40" rx="4" fill="var(--bg)" stroke="var(--blue)"/><text class="s" x="448" y="156" text-anchor="middle">USD à T</text>
+        <line x1="72" y1="76" x2="72" y2="126" stroke="var(--blue)" stroke-width="2" marker-end="url(#ah)"/>
+        <text x="80" y="106">÷ S₀</text>
+        <line x1="122" y1="150" x2="396" y2="150" stroke="var(--blue)" stroke-width="2" marker-end="url(#ah)"/>
+        <text class="b" x="260" y="140" text-anchor="middle">placer à r_f</text>
+        <line x1="448" y1="128" x2="448" y2="78" stroke="var(--blue)" stroke-width="2" marker-end="url(#ah)"/>
+        <text x="440" y="106" text-anchor="end">× F₀</text>
+        <text x="260" y="190" text-anchor="middle">Les deux chemins doivent rapporter autant</text>
+      </svg></span>
+      <span class="body">
+        <h3>Forwards sur devises</h3>
+        <span class="d">Arbitrage entre le change au comptant, le change à terme et les taux des deux monnaies, par défaut sur USD/CHF.</span>
+        <span class="eqn">F<sub>0</sub> = S<sub>0</sub>·(1+r·T) / (1+r<sub>f</sub>·T)</span>
+        <span class="go">Ouvrir</span>
+      </span>
     </button>
   </div>
 </section>
@@ -588,9 +654,9 @@ document.addEventListener('click',e=>{
 });
 
 const ro=new ResizeObserver(()=>draw());ro.observe(svg);
-const TITLES={home:['Arbitrage de forwards','Choisissez le type de contrat à analyser'],com:['Arbitrage de forwards sur matières premières','Prix à terme, coûts de stockage et stratégies d\'arbitrage'],fx:['Arbitrage de forwards sur devises','Parité couverte des taux d\'intérêt et stratégies d\'arbitrage']};
-function setView(v){view=v;const h=v==='home';$('home').hidden=!h;$('app').hidden=h;$('tabs').hidden=h;$('back').hidden=h;$('h1').textContent=TITLES[v][0];$('sub').textContent=TITLES[v][1];document.title=TITLES[v][0];if(!h){st=ST[v];fill();render();draw()}window.scrollTo(0,0)}
-document.addEventListener('click',e=>{const t=e.target.closest('[data-view]');if(t){setView(t.dataset.view)}else if(e.target.closest('#back')){e.preventDefault();setView('home')}});
+const TITLES={home:['Arbitrage','Choisissez le type de contrat à analyser'],com:['Arbitrage de forwards sur matières premières','Prix à terme, coûts de stockage et stratégies d\'arbitrage'],fx:['Arbitrage de forwards sur devises','Parité couverte des taux d\'intérêt et stratégies d\'arbitrage']};
+function setView(v){view=v;const h=v==='home';$('home').hidden=!h;$('app').hidden=h;$('tabs').hidden=h;$('back').hidden=h;$('crumbsep').hidden=h;$('crumb').hidden=h;$('crumb').textContent=h?'':(v==='com'?'Matières premières':'Devises');h?$('crumbhome').setAttribute('aria-current','page'):$('crumbhome').removeAttribute('aria-current');if(!h)$('crumb').setAttribute('aria-current','page');$('h1').textContent=TITLES[v][0];$('sub').textContent=TITLES[v][1];document.title=TITLES[v][0];if(!h){st=ST[v];fill();render();draw()}window.scrollTo(0,0)}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-view]');if(t){setView(t.dataset.view)}else if(e.target.closest('#back,#crumbhome')){e.preventDefault();setView('home')}});
 const TABS=['diagnostic','zones','strategie','formules'];
 function showTab(){const h=location.hash.slice(1),cur=TABS.includes(h)?h:'diagnostic';TABS.forEach(t=>{$('tab-'+t).hidden=t!==cur;$('tb-'+t).setAttribute('aria-current',t===cur?'page':'false')});draw()}
 window.addEventListener('hashchange',showTab);showTab();
