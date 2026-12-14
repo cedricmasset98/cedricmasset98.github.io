@@ -39,7 +39,8 @@ button,input,select{font:inherit;color:inherit}
 #back{color:var(--ink);text-decoration:none;font-weight:500;border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:5px 14px}
 #back:hover{border-color:var(--ink)}
 .hd{padding:24px max(16px,1.6vw) 22px;display:flex;align-items:center;gap:18px}
-.hd .mark{flex:none;width:clamp(52px,5.6vw,70px);height:auto;align-self:stretch;aspect-ratio:1}
+.hd .mark{flex:none;width:68px;height:68px}
+@media(max-width:900px){.hd .mark{width:58px;height:58px}}
 .hd h1{font-size:clamp(28px,3.4vw,38px);font-weight:600;line-height:1.05;letter-spacing:-.01em}
 .by{margin:6px 0 0;font:italic 17px "Source Serif 4",Georgia,serif;color:var(--mute)}
 .tabs{display:flex;gap:6px;padding:0 max(16px,1.6vw)}
