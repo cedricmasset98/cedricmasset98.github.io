@@ -362,18 +362,16 @@ const ctr = world.controls();
 ctr.autoRotate = true; ctr.autoRotateSpeed = 0.45; ctr.enableDamping = true;
 ctr.minDistance = 116; ctr.maxDistance = 600; // closest view: a mid-sized country and its neighbours
 // ---------- star field: fixed directions in space, drawn on a 2D canvas behind the globe ----------
-// Mostly very fine points, a few brighter stars, gentle density variations and a very faint Milky Way band.
+// Mostly very fine points, a few brighter stars, gentle density variations (denser along a Milky Way plane).
 // No twinkling: the sky only moves when the camera moves.
 const starCv = document.querySelector('#stars'), sctx = starCv.getContext('2d');
 const SKY = (() => {
   let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const gauss = () => { let u = 0, v = 0; while (!u) u = rnd(); while (!v) v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
   const dir = () => { const z = rnd() * 2 - 1, a = rnd() * Math.PI * 2, r = Math.sqrt(1 - z * z); return [r * Math.cos(a), z, r * Math.sin(a)]; };
   const dot = (u, v) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
   const norm = v => { const l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l]; };
-  // galactic plane, tilted; e1/e2 span the band, n is its pole
+  // pole of a tilted "galactic" plane: stars are a little denser along it
   const n = norm([0.35, 0.82, -0.45]);
-  const e1 = norm([n[1], -n[0], 0]), e2 = [n[1] * e1[2] - n[2] * e1[1], n[2] * e1[0] - n[0] * e1[2], n[0] * e1[1] - n[1] * e1[0]];
   const waves = [0, 1, 2, 3].map(() => [dir(), 2 + rnd() * 4, rnd() * 6.28]);
   const patch = d => waves.reduce((acc, [w, k, ph]) => acc * (0.75 + 0.25 * Math.sin(k * dot(d, w) + ph)), 1); // soft clumps
   const stars = [];
@@ -386,32 +384,15 @@ const SKY = (() => {
     stars.push({ v: d, a: 0.1 + m * 0.8, s: 0.35 + m * 1.25, big: m > 0.35,
                  c: t < 0.18 ? '205,218,255' : t > 0.9 ? '255,232,210' : '238,242,255' });
   }
-  // diffuse Milky Way glow: soft blobs scattered along the band, brighter towards one side (the galactic centre)
-  const glow = [];
-  for (let i = 0; i < 420; i++){
-    const l = rnd() * Math.PI * 2, b = gauss() * 0.075;
-    if (rnd() > 0.45 + 0.55 * Math.cos((l - 1.1) / 2) ** 2) continue;
-    const cb = Math.cos(b), sb = Math.sin(b);
-    const v = [0, 1, 2].map(k => cb * (Math.cos(l) * e1[k] + Math.sin(l) * e2[k]) + sb * n[k]);
-    glow.push({ v, r: 0.06 + rnd() * 0.08, a: 0.18 + rnd() * 0.22 });
-  }
-  return { stars, glow };
+  return { stars };
 })();
-const blob = (() => { // soft round sprite for the Milky Way glow
-  const c = document.createElement('canvas'); c.width = c.height = 64;
-  const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-  gr.addColorStop(0, 'rgba(200,208,228,1)'); gr.addColorStop(1, 'rgba(200,208,228,0)');
-  g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return c;
-})();
-// the glow is built at quarter resolution with strong alpha (no 8-bit banding), then laid over the sky very faintly
-const glowCv = document.createElement('canvas'), gctx = glowCv.getContext('2d');
 let lastCam = '';
 function drawStars(){
   const c = world.camera(); c.updateMatrixWorld();
   const vi = c.matrixWorldInverse.elements, p = c.projectionMatrix.elements;
   const key = vi.slice(0, 11).map(v => v.toFixed(4)).join() + p[8].toFixed(4) + p[9].toFixed(4) + starCv.width;
   if (key === lastCam) return; lastCam = key;
-  const dpr = Math.min(window.devicePixelRatio || 1, 2), W = starCv.width, H = starCv.height, pxPerRad = p[5] * H / 2;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2), W = starCv.width, H = starCv.height;
   const proj = d => {
     const vx = vi[0] * d[0] + vi[4] * d[1] + vi[8] * d[2], vy = vi[1] * d[0] + vi[5] * d[1] + vi[9] * d[2], vz = vi[2] * d[0] + vi[6] * d[1] + vi[10] * d[2];
     if (vz >= -0.01) return null;
@@ -419,17 +400,6 @@ function drawStars(){
     return [((p[0] * vx + p[4] * vy + p[8] * vz) / w + 1) / 2 * W, (1 - (p[1] * vx + p[5] * vy + p[9] * vz) / w) / 2 * H];
   };
   sctx.clearRect(0, 0, W, H);
-  const gw = Math.ceil(W / 4), gh = Math.ceil(H / 4);
-  if (glowCv.width !== gw || glowCv.height !== gh){ glowCv.width = gw; glowCv.height = gh; }
-  gctx.clearRect(0, 0, gw, gh);
-  for (const g of SKY.glow){
-    const q = proj(g.v); if (!q) continue;
-    const r = g.r * pxPerRad;
-    if (q[0] < -r || q[1] < -r || q[0] > W + r || q[1] > H + r) continue;
-    gctx.globalAlpha = g.a; gctx.drawImage(blob, (q[0] - r) / 4, (q[1] - r) / 4, r / 2, r / 2);
-  }
-  sctx.globalAlpha = 0.075; sctx.imageSmoothingEnabled = true; sctx.drawImage(glowCv, 0, 0, W, H);
-  sctx.globalAlpha = 1;
   for (const s of SKY.stars){
     const q = proj(s.v); if (!q) continue;
     const [X, Y] = q;
