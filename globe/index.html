@@ -134,91 +134,64 @@ h1{font-family:"Source Serif 4",Georgia,serif;font-size:22px;margin:0;letter-spa
 
 <script src="https://cdn.jsdelivr.net/npm/globe.gl@2.46.2/dist/globe.gl.min.js"></script>
 <script>
-// ---------- background music: synthesised live with the Web Audio API (no audio file), off by default ----------
-const Music = (() => {
-  let ctx = null, master, send, noise, timer = null, on = false, step = 0, nextT = 0;
-  const BPM = 104, S16 = 60 / BPM / 4;
+// ---------- sound effects: short sounds synthesised with the Web Audio API (no audio files), off by default ----------
+const Sfx = (() => {
+  let ctx = null, out = null, on = false;
+  try { on = localStorage.getItem('cm-globe-sfx') === '1'; } catch(e){}
   const hz = m => 440 * Math.pow(2, (m - 69) / 12);
-  // I–V–vi–IV in C: bass root + chord tones
-  const CH = [[36, [60, 64, 67, 71]], [43, [59, 62, 67, 71]], [45, [60, 64, 67, 69]], [41, [60, 65, 69, 72]]];
-  const ARP = [0, 1, 2, 3, 2, 1, 3, 2];
-  const _ = null;
-  const MEL = [72,_,_,74,76,_,74,_,72,_,_,_,_,_,_,_, 71,_,_,72,74,_,72,_,67,_,_,_,_,_,_,_,
-               72,_,_,74,76,_,79,_,76,_,_,74,72,_,_,_, 72,_,_,_,69,_,_,_,72,_,_,_,_,_,_,_];
-  function env(g, t, a, peak, d){ g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); }
-  function voice(t, f, type, vol, a, d, cutoff, toSend){
-    const o = ctx.createOscillator(), g = ctx.createGain(), lp = ctx.createBiquadFilter();
-    o.type = type; o.frequency.value = f; lp.type = 'lowpass'; lp.frequency.value = cutoff;
-    o.connect(lp); lp.connect(g); g.connect(master); if (toSend) g.connect(send);
-    env(g, t, a, vol, d); o.start(t); o.stop(t + a + d + 0.05);
-  }
-  function pad(t, notes, dur){
-    notes.forEach(n => [-6, 6].forEach(c => {
-      const o = ctx.createOscillator(), g = ctx.createGain(), lp = ctx.createBiquadFilter();
-      o.type = 'sawtooth'; o.frequency.value = hz(n - 12); o.detune.value = c;
-      lp.type = 'lowpass'; lp.frequency.value = 750;
-      o.connect(lp); lp.connect(g); g.connect(master);
-      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.012, t + 0.5);
-      g.gain.setValueAtTime(0.012, t + dur - 0.3); g.gain.linearRampToValueAtTime(0.0001, t + dur + 0.2);
-      o.start(t); o.stop(t + dur + 0.3);
-    }));
-  }
-  function kick(t){
-    const o = ctx.createOscillator(), g = ctx.createGain();
-    o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.12);
-    o.connect(g); g.connect(master); env(g, t, 0.003, 0.32, 0.22); o.start(t); o.stop(t + 0.3);
-  }
-  function hiss(t, vol, type, freq, d){
-    const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-    src.buffer = noise; f.type = type; f.frequency.value = freq;
-    src.connect(f); f.connect(g); g.connect(master); env(g, t, 0.002, vol, d); src.start(t); src.stop(t + d + 0.05);
-  }
-  function tick(){
-    while (nextT < ctx.currentTime + 0.15){
-      const s = step % 16, bar = Math.floor(step / 16) % 4, loop = Math.floor(step / 64), [root, ch] = CH[bar];
-      if (s === 0) pad(nextT, ch, S16 * 16);
-      if (s % 2 === 0) voice(nextT, hz(ch[ARP[s / 2]] + 12), 'triangle', 0.05, 0.004, 0.32, 2600, true);
-      const b = { 0: [0, 5], 6: [0, 2], 8: [12, 3], 12: [7, 3] }[s];
-      if (b) voice(nextT, hz(root + b[0]), 'sine', 0.16, 0.01, S16 * b[1], 600, false);
-      if (loop > 0){
-        if (s === 0 || s === 8) kick(nextT);
-        if (s % 4 === 2) hiss(nextT, 0.035, 'highpass', 7000, 0.05);
-        if (s === 4 || s === 12) hiss(nextT, 0.05, 'bandpass', 1800, 0.12);
-      }
-      const m = MEL[step % 64];
-      if (loop % 2 === 1 && m) voice(nextT, hz(m), 'sine', 0.07, 0.01, 0.45, 3000, true);
-      step++; nextT += S16;
+  function ready(){
+    if (!ctx){
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const comp = ctx.createDynamicsCompressor(); out = ctx.createGain(); out.gain.value = 0.8;
+      out.connect(comp); comp.connect(ctx.destination);
     }
+    if (ctx.state !== 'running') ctx.resume();
+    return ctx.currentTime + 0.02;
   }
-  function init(){
-    ctx = new (window.AudioContext || window.webkitAudioContext)();
-    master = ctx.createGain(); master.gain.value = 0;
-    const comp = ctx.createDynamicsCompressor(); master.connect(comp); comp.connect(ctx.destination);
-    send = ctx.createGain(); send.gain.value = 0.3;
-    const dl = ctx.createDelay(1), fb = ctx.createGain(), lp = ctx.createBiquadFilter();
-    dl.delayTime.value = S16 * 3; fb.gain.value = 0.3; lp.type = 'lowpass'; lp.frequency.value = 2400;
-    send.connect(dl); dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(master);
-    noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
-    const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    document.addEventListener('visibilitychange', () => {
+  function tone(t, f, { type = 'sine', vol = 0.2, a = 0.005, d = 0.25, glide = 0, cutoff = 6000 } = {}){
+    const o = ctx.createOscillator(), g = ctx.createGain(), lp = ctx.createBiquadFilter();
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    if (glide) o.frequency.exponentialRampToValueAtTime(f * glide, t + a + d);
+    lp.type = 'lowpass'; lp.frequency.value = cutoff;
+    o.connect(lp); lp.connect(g); g.connect(out);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d);
+    o.start(t); o.stop(t + a + d + 0.05);
+  }
+  const api = {
+    isOn: () => on,
+    toggle(){
+      on = !on;
+      try { localStorage.setItem('cm-globe-sfx', on ? '1' : '0'); } catch(e){}
+      if (on) api.click();
+      return on;
+    },
+    click(){ try { const t = ready(); tone(t, hz(84), { type: 'triangle', vol: 0.12, d: 0.08 }); } catch(e){} },
+    // a guess: pitch and brightness rise as you get closer (heat 0 = far, 1 = touching)
+    guess(heat){
       if (!on) return;
-      if (document.hidden) ctx.suspend(); else ctx.resume();
-    });
-  }
-  function start(){
-    if (!ctx) init();
-    ctx.resume();
-    step = 0; nextT = ctx.currentTime + 0.08;
-    master.gain.cancelScheduledValues(ctx.currentTime);
-    master.gain.setValueAtTime(0.0001, ctx.currentTime); master.gain.exponentialRampToValueAtTime(0.95, ctx.currentTime + 1.5);
-    clearInterval(timer); timer = setInterval(tick, 25); tick();
-  }
-  function stop(){
-    const t = ctx.currentTime;
-    master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t); master.gain.linearRampToValueAtTime(0, t + 0.5);
-    setTimeout(() => { if (!on){ clearInterval(timer); timer = null; ctx.suspend(); } }, 600);
-  }
-  return { toggle(){ on = !on; try { on ? start() : stop(); } catch(e){ on = false; } return on; }, isOn: () => on };
+      try {
+        const t = ready(), base = 57 + Math.round(heat * 19);         // A3 … E5
+        const bright = 1200 + heat * 4800, type = heat > 0.6 ? 'triangle' : 'sine';
+        tone(t, hz(base), { type, vol: 0.18, d: 0.16, cutoff: bright });
+        tone(t + 0.09, hz(base + (heat > 0.5 ? 7 : 4)), { type, vol: 0.16, d: heat > 0.75 ? 0.35 : 0.22, cutoff: bright });
+        if (heat >= 0.999) tone(t + 0.18, hz(base + 12), { type: 'triangle', vol: 0.12, d: 0.3, cutoff: bright }); // bordering
+      } catch(e){}
+    },
+    win(){
+      if (!on) return;
+      try {
+        const t = ready();
+        [72, 76, 79, 84].forEach((m, i) => tone(t + i * 0.11, hz(m), { type: 'triangle', vol: 0.2, d: 0.35 }));
+        [84, 88, 91].forEach(m => tone(t + 0.48, hz(m), { type: 'sine', vol: 0.12, a: 0.01, d: 1.1 }));
+        [96, 100, 103, 108].forEach((m, i) => tone(t + 0.55 + i * 0.07, hz(m), { type: 'sine', vol: 0.05, d: 0.25 })); // sparkle
+      } catch(e){}
+    },
+    lose(){
+      if (!on) return;
+      try { const t = ready(); tone(t, hz(64), { vol: 0.15, d: 0.25 }); tone(t + 0.18, hz(60), { vol: 0.15, d: 0.45, glide: 0.94 }); } catch(e){}
+    }
+  };
+  return api;
 })();
 (async function(){
 const $ = s => document.querySelector(s);
@@ -226,7 +199,7 @@ const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replac
 const T = {
   en: { title:'Find the mystery country', titleShort:'Mystery country', sat:'Satellite', plan:'Map', ph:'Type a country…', country:'Country name', go:'Guess',
         giveup:'Give up', again:'New game', guesses:'Guesses', legend:'Distance to the nearest border', far:'Far', near:'Close',
-        globe:'Interactive globe', basemap:'Base map', langBtn:'FR', langTitle:'Version française', music:'Background music',
+        globe:'Interactive globe', basemap:'Base map', langBtn:'FR', langTitle:'Version française', music:'Sound effects',
         feel:['bordering','scorching','very hot','hot','warm','cold','freezing'],
         found:'Found!', mystery:'Mystery country', already:'already guessed', foundRow:'found',
         unknown: v => `“${v}” isn't recognised. Pick a country from the list.`,
@@ -240,7 +213,7 @@ const T = {
         lost: n => `The mystery country was <b>${n}</b>.`, err:'Could not load the data.' },
   fr: { title:'Trouve le pays mystère', titleShort:'Pays mystère', sat:'Satellite', plan:'Plan', ph:'Tape un pays…', country:"Nom d'un pays", go:'Valider',
         giveup:'Abandonner', again:'Nouvelle partie', guesses:'Essais', legend:'Distance à la frontière la plus proche', far:'Loin', near:'Proche',
-        globe:'Globe terrestre interactif', basemap:'Fond de carte', langBtn:'EN', langTitle:'English version', music:'Musique de fond',
+        globe:'Globe terrestre interactif', basemap:'Fond de carte', langBtn:'EN', langTitle:'English version', music:'Effets sonores',
         feel:['frontalier','brûlant','très chaud','chaud','tiède','froid','glacial'],
         found:'Trouvé !', mystery:'Pays mystère', already:'déjà proposé', foundRow:'trouvé',
         unknown: v => `« ${v} » n'est pas reconnu. Choisis un pays dans la liste.`,
@@ -495,12 +468,13 @@ function submit(){
   S.g.push(c.i);
   q.value = '';
   if (c.i === S.t){
-    S.over = 'won'; save(); refreshGlobe(); render(c.i);
+    S.over = 'won'; save(); refreshGlobe(); render(c.i); Sfx.win();
     flyTo(c);
     return;
   }
   save(); refreshGlobe(); render(c.i);
   const d = dist(c);
+  Sfx.guess(1 - Math.sqrt(Math.min(d, MAXD) / MAXD));
   say(!SHOWKM ? t('resNoKm')(N(c)) : d === 0
     ? t('border')(N(c))
     : t('res')(N(c), fmt(d), feel(d)));
@@ -513,7 +487,8 @@ $('#km').addEventListener('click', () => {
   try { localStorage.setItem('cm-globe-km', SHOWKM ? '1' : '0'); } catch(e){}
   applyStatic(); say(''); render(); refreshGlobe();
 });
-$('#music').addEventListener('click', () => { $('#music').setAttribute('aria-pressed', Music.toggle()); });
+$('#music').addEventListener('click', () => { $('#music').setAttribute('aria-pressed', Sfx.toggle()); });
+$('#music').setAttribute('aria-pressed', Sfx.isOn());
 $('#lang').addEventListener('click', () => {
   LANG = LANG === 'fr' ? 'en' : 'fr';
   try { localStorage.setItem('cm-globe-lang', LANG); } catch(e){}
@@ -521,7 +496,7 @@ $('#lang').addEventListener('click', () => {
 });
 $('#giveup').addEventListener('click', () => {
   if (S.over) return;
-  S.over = 'lost'; save(); refreshGlobe(); render();
+  S.over = 'lost'; save(); refreshGlobe(); render(); Sfx.lose();
   flyTo(C[S.t]);
 });
 $('#again').addEventListener('click', () => {
