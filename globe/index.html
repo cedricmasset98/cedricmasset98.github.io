@@ -198,6 +198,23 @@ const Sfx = (() => {
         [96, 100, 103, 108].forEach((m, i) => tone(t + 0.55 + i * 0.07, hz(m), { type: 'sine', vol: 0.05, d: 0.25 })); // sparkle
       } catch(e){}
     },
+    // new game: a soft "whoosh" (the globe spinning back) followed by a light rising chime
+    newGame(){
+      if (!on) return;
+      try {
+        const t = ready(), len = 0.55;
+        const buf = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * len), ctx.sampleRate), d = buf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        const src = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain();
+        src.buffer = buf; bp.type = 'bandpass'; bp.Q.value = 1.2;
+        bp.frequency.setValueAtTime(300, t); bp.frequency.exponentialRampToValueAtTime(2200, t + len * 0.8);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.14, t + 0.22); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+        src.connect(bp); bp.connect(g); g.connect(out); src.start(t); src.stop(t + len + 0.05);
+        tone(t + 0.32, hz(67), { type: 'triangle', vol: 0.14, d: 0.22 });
+        tone(t + 0.43, hz(74), { type: 'triangle', vol: 0.14, d: 0.4 });
+        tone(t + 0.43, hz(79), { type: 'sine', vol: 0.07, d: 0.5 });
+      } catch(e){}
+    },
     lose(){
       if (!on) return;
       try { const t = ready(); tone(t, hz(64), { vol: 0.15, d: 0.25 }); tone(t + 0.18, hz(60), { vol: 0.15, d: 0.45, glide: 0.94 }); } catch(e){}
@@ -577,7 +594,7 @@ $('#giveup').addEventListener('click', () => {
   flyTo(C[S.t]);
 });
 $('#again').addEventListener('click', () => {
-  newGame(); refreshGlobe(); render(); say('');
+  newGame(); refreshGlobe(); render(); say(''); Sfx.newGame();
   world.pointOfView({ lat: 25, lng: 8, altitude: fitAlt() }, 1000);
   q.focus();
 });
