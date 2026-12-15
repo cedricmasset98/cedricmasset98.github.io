@@ -146,10 +146,10 @@ h1{font-family:"Source Serif 4",Georgia,serif;font-size:22px;margin:0;letter-spa
 
 <script src="https://cdn.jsdelivr.net/npm/globe.gl@2.46.2/dist/globe.gl.min.js"></script>
 <script>
-// ---------- sound effects: short sounds synthesised with the Web Audio API (no audio files), off by default ----------
+// ---------- sound effects: short sounds synthesised with the Web Audio API (no audio files), on by default ----------
 const Sfx = (() => {
-  let ctx = null, out = null, on = false;
-  try { on = localStorage.getItem('cm-globe-sfx') === '1'; } catch(e){}
+  let ctx = null, out = null, on = true;
+  try { on = localStorage.getItem('cm-globe-sfx') !== '0'; } catch(e){} // on by default; off only if the player turned it off
   const hz = m => 440 * Math.pow(2, (m - 69) / 12);
   function ready(){
     if (!ctx){
