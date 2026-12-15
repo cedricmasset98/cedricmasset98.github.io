@@ -76,7 +76,9 @@ h1{font-family:"Source Serif 4",Georgia,serif;font-size:22px;margin:0;letter-spa
 .mus{width:30px;height:28px;display:inline-grid;place-items:center;border:1px solid var(--line);background:var(--field);border-radius:999px;color:var(--mute);cursor:pointer;padding:0}
 .mus:hover{color:var(--ink);border-color:#5a6b86}
 .mus[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
-.mus svg{width:15px;height:15px}
+.mus svg{width:16px;height:16px}
+.mus .i-on,.mus[aria-pressed=true] .i-off{display:none}
+.mus[aria-pressed=true] .i-on{display:block}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:2px;background:var(--field);flex-shrink:0}
 .seg button{border:0;background:transparent;color:var(--mute);border-radius:999px;padding:4px 11px;font-size:13px;cursor:pointer}
 .seg button[aria-pressed=true]{background:#2a3a58;color:var(--ink)}
@@ -105,7 +107,7 @@ h1{font-family:"Source Serif 4",Georgia,serif;font-size:22px;margin:0;letter-spa
 <section id="top" class="panel">
   <div class="head">
     <h1><span class="long" data-i18n="title"></span><span class="short" data-i18n="titleShort"></span></h1>
-    <span class="ctl"><span class="seg" role="group" data-i18n-aria="basemap"><button type="button" data-mode="sat" aria-pressed="true" data-i18n="sat"></button><button type="button" data-mode="plan" aria-pressed="false" data-i18n="plan"></button></span><button class="mus" id="music" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 3v11.6a3.4 3.4 0 1 1-2-3.1V7.3L9 9.1v7.5a3.4 3.4 0 1 1-2-3.1V5.6z"/></svg></button><button class="lang" id="lang" type="button"></button></span>
+    <span class="ctl"><span class="seg" role="group" data-i18n-aria="basemap"><button type="button" data-mode="sat" aria-pressed="true" data-i18n="sat"></button><button type="button" data-mode="plan" aria-pressed="false" data-i18n="plan"></button></span><button class="mus" id="music" type="button" aria-pressed="false"><svg class="i-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="m16 9 5 6M21 9l-5 6"/></svg><svg class="i-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg></button><button class="lang" id="lang" type="button"></button></span>
   </div>
   <form class="row" id="form" autocomplete="off">
     <input id="q" type="text" data-i18n-ph="ph" data-i18n-aria="country" role="combobox" aria-expanded="false" aria-controls="sugg" aria-autocomplete="list" spellcheck="false" autocapitalize="off" enterkeyhint="go">
