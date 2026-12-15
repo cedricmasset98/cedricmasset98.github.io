@@ -235,10 +235,18 @@ let MODE = 'sat', texN = 0, saved = null;
 try { if (localStorage.getItem('cm-globe-mode') === 'plan') MODE = 'plan'; } catch(e){}
 // Detailed imagery: NASA GIBS Blue Marble tiles (Web Mercator, up to level 8 ≈ 600 m/pixel), loaded as you zoom.
 const TILE = (x, y, l) => `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_NextGeneration/default/2004-01-01/GoogleMapsCompatible_Level8/${l}/${y}/${x}.jpeg`;
-let tilesOK = false;
+let tilesOK = false, useTiles = false;
+// Far away, the 4096-px static image is sharper than coarse tiles; switch to tiles only when zoomed in.
+function wantTiles(){ return MODE === 'sat' && tilesOK && useTiles; }
+function syncTiles(){ world.globeTileEngineMaxLevel(8).globeTileEngineUrl(wantTiles() ? TILE : null); }
+setInterval(() => {
+  const alt = world.camera().position.length() / 100 - 1;
+  const next = alt < 0.45 ? true : alt > 0.55 ? false : useTiles;
+  if (next !== useTiles){ useTiles = next; if (MODE === 'sat' && tilesOK) syncTiles(); }
+}, 200);
 (function probe(){
   const img = new Image(); let done = false;
-  const finish = ok => { if (done) return; done = true; tilesOK = ok; if (ok && MODE === 'sat') world.globeTileEngineMaxLevel(8).globeTileEngineUrl(TILE); };
+  const finish = ok => { if (done) return; done = true; tilesOK = ok; if (ok) syncTiles(); };
   img.crossOrigin = 'anonymous';
   img.onload = () => finish(img.naturalWidth > 0);
   img.onerror = () => finish(false);
@@ -249,7 +257,7 @@ function setMode(m){
   MODE = m;
   try { localStorage.setItem('cm-globe-mode', m); } catch(e){}
   document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m));
-  world.globeTileEngineUrl(m === 'sat' && tilesOK ? TILE : null);
+  syncTiles();
   if (m === 'sat'){
     if (saved && saved.map){
       Object.assign(mat, { map: saved.map, bumpMap: saved.bump, color: COLOR.clone().set('#ffffff'), shininess: saved.shin });
