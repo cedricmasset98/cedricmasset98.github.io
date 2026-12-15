@@ -10,39 +10,40 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#0b1220;--panel:rgba(15,23,38,.86);--line:rgba(255,255,255,.12);--ink:#eef2f7;--mute:#9aa6b8;--acc:#ef6548;--ok:#2fbf71;--field:#0f1828}
+:root{--bg:#0b1220;--panel:rgba(10,15,26,.84);--line:rgba(255,255,255,.08);--ink:#eef2f7;--mute:#9aa6b8;--acc:#ef6548;--ok:#2fbf71;--field:#0f1828}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-html,body{margin:0;height:100%;background:radial-gradient(ellipse at 50% 40%,#16233a 0%,#0b1220 60%,#070b14 100%);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow:hidden}
+html,body{margin:0;height:100%;background:radial-gradient(ellipse at 50% 45%,#0b1222 0%,#060a14 55%,#03050b 100%);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow:hidden}
 button,input{font:inherit;color:inherit}
 :focus-visible{outline:2px solid #7fb0ff;outline-offset:2px}
+#stars{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 #globe{position:fixed;inset:0;cursor:grab}
 #globe:active{cursor:grabbing}
 #globe canvas{touch-action:none}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 2px 10px rgba(0,0,0,.22)}
 #top{position:fixed;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 24px));padding:14px 14px 12px;z-index:5}
 h1 .short{display:none}
 h1{font-family:"Source Serif 4",Georgia,serif;font-size:22px;margin:0;letter-spacing:.01em}
 .head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px}
 .sub{color:var(--mute);font-size:13px}
 .row{display:flex;gap:8px;position:relative}
-#q{flex:1;min-width:0;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px}
+#q{flex:1;min-width:0;background:var(--field);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:16px}
 #q::placeholder{color:#6f7b8e}
-.btn{border:1px solid var(--line);background:#1b2840;border-radius:10px;padding:9px 14px;cursor:pointer;white-space:nowrap;font-weight:500}
+.btn{border:1px solid var(--line);background:#1b2840;border-radius:6px;padding:9px 14px;cursor:pointer;white-space:nowrap;font-weight:500}
 .btn:hover{border-color:#5a6b86}
 .btn.primary{background:var(--acc);border-color:var(--acc);color:#fff}
 .btn.primary:hover{filter:brightness(1.08)}
 .btn.ghost{background:transparent;color:var(--mute);font-size:13px;padding:5px 10px}
 .btn.ghost:hover{color:var(--ink)}
 .btn:disabled{opacity:.45;cursor:default}
-#sugg{position:absolute;left:0;right:0;top:calc(100% + 6px);list-style:none;margin:0;padding:4px;background:#111b2c;border:1px solid var(--line);border-radius:10px;max-height:min(300px,45vh);overflow:auto;z-index:10}
-#sugg li{padding:8px 10px;border-radius:7px;cursor:pointer;display:flex;justify-content:space-between;gap:8px}
+#sugg{position:absolute;left:0;right:0;top:calc(100% + 6px);list-style:none;margin:0;padding:4px;background:#111b2c;border:1px solid var(--line);border-radius:6px;max-height:min(300px,45vh);overflow:auto;z-index:10}
+#sugg li{padding:8px 10px;border-radius:4px;cursor:pointer;display:flex;justify-content:space-between;gap:8px}
 #sugg li[aria-selected=true],#sugg li:hover{background:#22314d}
 #sugg li.done{color:var(--mute)}
 #sugg li small{color:var(--mute)}
 #msg{margin-top:8px;font-size:14px;color:var(--mute)}
 #msg:empty{display:none}
-.giveup{border:1px solid var(--line);background:transparent;color:var(--mute);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:500;letter-spacing:0;text-transform:none;cursor:pointer}
+.giveup{border:1px solid var(--line);background:transparent;color:var(--mute);border-radius:5px;padding:2px 10px;font-size:12px;font-weight:500;letter-spacing:0;text-transform:none;cursor:pointer}
 .hd-r{display:flex;gap:8px;align-items:center}
 .sw-km{display:inline-flex;align-items:center;gap:6px;background:transparent;border:0;padding:0;color:var(--mute);font-size:12px;font-weight:500;letter-spacing:0;text-transform:none;cursor:pointer}
 .sw-km .track{width:28px;height:16px;border-radius:999px;background:#2a3346;border:1px solid var(--line);position:relative;transition:background .2s}
@@ -54,7 +55,7 @@ h1{font-family:"Source Serif 4",Georgia,serif;font-size:22px;margin:0;letter-spa
 .giveup:hover{color:var(--ink);border-color:#5a6b86}
 #msg b{color:var(--ink)}
 #msg.err{color:#ff9b8a}
-#end{margin-top:10px;padding:12px;border-radius:10px;background:rgba(47,191,113,.12);border:1px solid rgba(47,191,113,.4);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#end{margin-top:10px;padding:12px;border-radius:6px;background:rgba(47,191,113,.12);border:1px solid rgba(47,191,113,.4);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 #end.lost{background:rgba(255,255,255,.05);border-color:var(--line)}
 #end p{margin:0}
 #side{position:fixed;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));width:290px;max-height:calc(100% - 28px);display:flex;flex-direction:column;z-index:4;padding:12px}
@@ -62,7 +63,7 @@ h1{font-family:"Source Serif 4",Georgia,serif;font-size:22px;margin:0;letter-spa
 #best{font-size:13.5px;margin-bottom:8px;color:var(--mute)}
 #best b{color:var(--ink)}
 #list{list-style:none;margin:0;padding:0;overflow:auto}
-#list li{display:grid;grid-template-columns:24px 1fr auto;align-items:center;gap:9px;padding:6px 4px;border-top:1px solid var(--line);cursor:pointer;border-radius:6px}
+#list li{display:grid;grid-template-columns:24px 1fr auto;align-items:center;gap:9px;padding:6px 4px;border-top:1px solid var(--line);cursor:pointer;border-radius:4px}
 #list li:first-child{border-top:0}
 #list li:hover{background:rgba(255,255,255,.05)}
 #list .flag{width:24px;height:18px;border-radius:3px;object-fit:cover;box-shadow:0 0 0 1px rgba(255,255,255,.22);display:block}
@@ -71,16 +72,16 @@ h1{font-family:"Source Serif 4",Georgia,serif;font-size:22px;margin:0;letter-spa
 @keyframes pop{from{background:rgba(239,101,72,.35)}to{background:transparent}}
 .empty{color:var(--mute);font-size:13.5px}
 .ctl{display:flex;gap:6px;align-items:center;flex-shrink:0}
-.lang{border:1px solid var(--line);background:var(--field);border-radius:999px;padding:4px 10px;font-size:12.5px;font-weight:600;letter-spacing:.04em;color:var(--mute);cursor:pointer}
+.lang{border:1px solid var(--line);background:var(--field);border-radius:5px;padding:4px 10px;font-size:12.5px;font-weight:600;letter-spacing:.04em;color:var(--mute);cursor:pointer}
 .lang:hover{color:var(--ink);border-color:#5a6b86}
-.mus{width:30px;height:28px;display:inline-grid;place-items:center;border:1px solid var(--line);background:var(--field);border-radius:999px;color:var(--mute);cursor:pointer;padding:0}
+.mus{width:30px;height:28px;display:inline-grid;place-items:center;border:1px solid var(--line);background:var(--field);border-radius:5px;color:var(--mute);cursor:pointer;padding:0}
 .mus:hover{color:var(--ink);border-color:#5a6b86}
 .mus[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
 .mus svg{width:16px;height:16px}
 .mus .i-on,.mus[aria-pressed=true] .i-off{display:none}
 .mus[aria-pressed=true] .i-on{display:block}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:2px;background:var(--field);flex-shrink:0}
-.seg button{border:0;background:transparent;color:var(--mute);border-radius:999px;padding:4px 11px;font-size:13px;cursor:pointer}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;padding:2px;background:var(--field);flex-shrink:0}
+.seg button{border:0;background:transparent;color:var(--mute);border-radius:4px;padding:4px 11px;font-size:13px;cursor:pointer}
 .seg button[aria-pressed=true]{background:#2a3a58;color:var(--ink)}
 #legend{position:fixed;left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));padding:10px 12px;z-index:3;font-size:12px;color:var(--mute);width:230px}
 #legend .bar{height:9px;border-radius:5px;margin:6px 0 4px;background:linear-gradient(90deg,#fff7ec,#fdd49e,#fc8d59,#d7301f,#7f0000)}
@@ -101,6 +102,7 @@ h1{font-family:"Source Serif 4",Georgia,serif;font-size:22px;margin:0;letter-spa
 </style>
 </head>
 <body>
+<canvas id="stars" aria-hidden="true"></canvas>
 <div id="globe" data-i18n-aria="globe"></div>
 <div id="loading">Loading…</div>
 
@@ -292,7 +294,7 @@ const el = $('#globe');
 const feats = C.map(c => ({ c, type:'Feature', geometry: c.g }));
 const world = Globe({ animateIn: true })(el)
   .backgroundColor('rgba(0,0,0,0)')
-  .showAtmosphere(true).atmosphereColor('#8fb8ff').atmosphereAltitude(0.16)
+  .showAtmosphere(true).atmosphereColor('#a9d0ff').atmosphereAltitude(0.19)
   .polygonsData(feats)
   .polygonCapColor(f => colorOf(f.c))
   .polygonSideColor(() => MODE === 'sat' ? 'rgba(0,0,0,0)' : 'rgba(0,0,0,0.25)')
@@ -304,8 +306,17 @@ const world = Globe({ animateIn: true })(el)
 const mat = world.globeMaterial();
 const COLOR = mat.color.clone(), EMI = mat.emissive ? mat.emissive.clone() : null;
 let sun = null;
-try { world.lights().forEach(l => { if (l.isAmbientLight) l.intensity *= 1.6; if (l.isDirectionalLight){ l.intensity *= 0.8; sun = l; } }); } catch(e){}
-function followCam(){ if (sun) sun.position.copy(world.camera().position); }
+try { world.lights().forEach(l => { if (l.isAmbientLight) l.intensity *= 1.15; if (l.isDirectionalLight){ l.intensity *= 1.25; sun = l; } }); } catch(e){}
+// Soft side light: comes from the viewer's upper left, so one limb is gently shaded but no side goes dark.
+function followCam(){
+  if (!sun) return;
+  const c = world.camera(), e = c.matrixWorld.elements, d = c.position.length();
+  // camera right = (e0,e1,e2), up = (e4,e5,e6)
+  sun.position.set(
+    c.position.x + (-0.75 * e[0] + 0.65 * e[4]) * d,
+    c.position.y + (-0.75 * e[1] + 0.65 * e[5]) * d,
+    c.position.z + (-0.75 * e[2] + 0.65 * e[6]) * d);
+}
 let MODE = 'sat', texN = 0, saved = null;
 try { if (localStorage.getItem('cm-globe-mode') === 'plan') MODE = 'plan'; } catch(e){}
 // Satellite imagery: one static NASA Blue Marble image (August 2004, topography + bathymetry, public domain).
@@ -342,7 +353,45 @@ document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click'
 const ctr = world.controls();
 ctr.autoRotate = true; ctr.autoRotateSpeed = 0.45; ctr.enableDamping = true;
 ctr.minDistance = 116; ctr.maxDistance = 600; // closest view: a mid-sized country and its neighbours
-ctr.addEventListener('change', followCam); followCam();
+// ---------- star field: ~1600 fixed directions in space, drawn on a 2D canvas behind the globe ----------
+const starCv = document.querySelector('#stars'), sctx = starCv.getContext('2d');
+const STARS = (() => {
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const out = [];
+  for (let i = 0; i < 1600; i++){
+    const z = rnd() * 2 - 1, a = rnd() * Math.PI * 2, r = Math.sqrt(1 - z * z);
+    const m = Math.pow(rnd(), 3.2);                       // most stars very faint
+    const tint = rnd();
+    out.push({ x: r * Math.cos(a), y: z, z: r * Math.sin(a), alpha: 0.10 + m * 0.55, size: 0.45 + m * 0.9,
+               col: tint < 0.15 ? '200,215,255' : tint > 0.92 ? '255,228,200' : '235,240,255' });
+  }
+  return out;
+})();
+let lastCam = '';
+function drawStars(){
+  const c = world.camera(); c.updateMatrixWorld();
+  const vi = c.matrixWorldInverse.elements, p = c.projectionMatrix.elements;
+  const key = vi.slice(0, 11).map(v => v.toFixed(4)).join() + p[8].toFixed(4) + p[9].toFixed(4) + starCv.width;
+  if (key === lastCam) return; lastCam = key;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2), W = starCv.width, H = starCv.height;
+  sctx.clearRect(0, 0, W, H);
+  for (const s of STARS){
+    // rotate direction into view space (directions ignore translation)
+    const vx = vi[0] * s.x + vi[4] * s.y + vi[8] * s.z, vy = vi[1] * s.x + vi[5] * s.y + vi[9] * s.z, vz = vi[2] * s.x + vi[6] * s.y + vi[10] * s.z;
+    if (vz >= -0.01) continue;
+    const cx = p[0] * vx + p[4] * vy + p[8] * vz, cy = p[1] * vx + p[5] * vy + p[9] * vz, w = -vz;
+    const X = (cx / w + 1) / 2 * W, Y = (1 - cy / w) / 2 * H;
+    if (X < -2 || Y < -2 || X > W + 2 || Y > H + 2) continue;
+    sctx.fillStyle = `rgba(${s.col},${s.alpha})`;
+    sctx.beginPath(); sctx.arc(X, Y, s.size * dpr, 0, 6.2832); sctx.fill();
+  }
+}
+function sizeStars(){
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  starCv.width = Math.round(window.innerWidth * dpr); starCv.height = Math.round(window.innerHeight * dpr); lastCam = '';
+}
+window.addEventListener('resize', sizeStars); sizeStars();
+(function frame(){ followCam(); drawStars(); requestAnimationFrame(frame); })();
 el.addEventListener('pointerdown', () => ctr.autoRotate = false, { once: true });
 // ---------- layout: centre the globe in the free area between the panels ----------
 // Top: bottom of the input panel. Bottom: page bottom (desktop) or top of the guesses list (mobile).
@@ -396,7 +445,7 @@ function colorOf(c){
 function labelOf(c){
   if (!(isGuessed(c) || isTarget(c))) return '';
   const sub = c.i === S.t ? (S.over === 'won' ? t('found') : t('mystery')) : (SHOWKM ? fmt(dist(c)) : '');
-  return `<div style="font:13px Inter,sans-serif;background:rgba(10,16,28,.9);padding:6px 9px;border-radius:8px;border:1px solid rgba(255,255,255,.15)"><b>${N(c)}</b>${sub ? `<br><span style="color:#aab4c4">${sub}</span>` : ''}</div>`;
+  return `<div style="font:13px Inter,sans-serif;background:rgba(10,16,28,.9);padding:6px 9px;border-radius:5px;border:1px solid rgba(255,255,255,.1)"><b>${N(c)}</b>${sub ? `<br><span style="color:#aab4c4">${sub}</span>` : ''}</div>`;
 }
 function flyTo(c, alt){
   ctr.autoRotate = false;
