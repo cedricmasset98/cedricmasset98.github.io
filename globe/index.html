@@ -57,6 +57,9 @@ h1{font-family:"Source Serif 4",Georgia,serif;font-size:22px;margin:0;letter-spa
 #list li.new{animation:pop .6s ease}
 @keyframes pop{from{background:rgba(239,101,72,.35)}to{background:transparent}}
 .empty{color:var(--mute);font-size:13.5px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:2px;background:var(--field);flex-shrink:0}
+.seg button{border:0;background:transparent;color:var(--mute);border-radius:999px;padding:4px 11px;font-size:13px;cursor:pointer}
+.seg button[aria-pressed=true]{background:#2a3a58;color:var(--ink)}
 #legend{position:fixed;left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));padding:10px 12px;z-index:3;font-size:12px;color:var(--mute);width:230px}
 #legend .bar{height:9px;border-radius:5px;margin:6px 0 4px;background:linear-gradient(90deg,#fff7ec,#fdd49e,#fc8d59,#d7301f,#7f0000)}
 #legend .ends{display:flex;justify-content:space-between}
@@ -78,7 +81,7 @@ h1{font-family:"Source Serif 4",Georgia,serif;font-size:22px;margin:0;letter-spa
 <section id="top" class="panel" aria-label="Jeu">
   <div class="head">
     <h1>Trouve le pays mystère</h1>
-    <span class="sub" id="count"></span>
+    <span class="seg" role="group" aria-label="Fond de carte"><button type="button" data-mode="sat" aria-pressed="true">Satellite</button><button type="button" data-mode="plan" aria-pressed="false">Plan</button></span>
   </div>
   <form class="row" id="form" autocomplete="off">
     <input id="q" type="text" placeholder="Tape un pays (en français)…" aria-label="Nom d'un pays" role="combobox" aria-expanded="false" aria-controls="sugg" aria-autocomplete="list" spellcheck="false" autocapitalize="off" enterkeyhint="go">
@@ -169,22 +172,50 @@ const world = Globe({ animateIn: true })(el)
   .showAtmosphere(true).atmosphereColor('#8fb8ff').atmosphereAltitude(0.16)
   .polygonsData(feats)
   .polygonCapColor(f => colorOf(f.c))
-  .polygonSideColor(() => 'rgba(0,0,0,0.25)')
-  .polygonStrokeColor(() => 'rgba(10,18,32,0.75)')
+  .polygonSideColor(() => MODE === 'sat' ? 'rgba(0,0,0,0)' : 'rgba(0,0,0,0.25)')
+  .polygonStrokeColor(() => MODE === 'sat' ? 'rgba(255,255,255,0.85)' : 'rgba(10,18,32,0.75)')
   .polygonAltitude(f => isGuessed(f.c) || isTarget(f.c) ? 0.012 : 0.005)
   .polygonsTransitionDuration(400)
   .polygonLabel(f => labelOf(f.c))
   .onPolygonClick(f => { if (isGuessed(f.c) || isTarget(f.c)) flyTo(f.c); })
   .pointsData([])
   .pointLat(c => c.lat).pointLng(c => c.lng)
-  .pointColor(c => colorOf(c)).pointAltitude(0.02).pointRadius(0.55)
+  .pointColor(c => c.i === S.t && S.over ? WIN : heat(dist(c))).pointAltitude(0.02).pointRadius(0.55)
   .pointLabel(c => labelOf(c))
   .pointsTransitionDuration(0);
 const mat = world.globeMaterial();
-mat.color.set('#13284a'); mat.emissive && mat.emissive.set('#0a1830'); mat.shininess = 8;
+const COLOR = mat.color.clone(), EMI = mat.emissive ? mat.emissive.clone() : null;
+let sun = null;
+try { world.lights().forEach(l => { if (l.isAmbientLight) l.intensity *= 1.6; if (l.isDirectionalLight){ l.intensity *= 0.8; sun = l; } }); } catch(e){}
+function followCam(){ if (sun) sun.position.copy(world.camera().position); }
+let MODE = 'sat', texN = 0, saved = null;
+try { if (localStorage.getItem('cm-globe-mode') === 'plan') MODE = 'plan'; } catch(e){}
+function setMode(m){
+  MODE = m;
+  try { localStorage.setItem('cm-globe-mode', m); } catch(e){}
+  document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m));
+  if (m === 'sat'){
+    if (saved && saved.map){
+      Object.assign(mat, { map: saved.map, bumpMap: saved.bump, color: COLOR.clone().set('#ffffff'), shininess: saved.shin });
+      if (saved.emi) mat.emissive = saved.emi;
+    } else {
+      texN++;
+      mat.color = COLOR.clone().set('#ffffff'); if (EMI) mat.emissive = EMI.clone().set('#000000');
+      world.globeImageUrl('earth.jpg' + (texN > 1 ? '#' + texN : '')).bumpImageUrl('relief.png' + (texN > 1 ? '#' + texN : ''));
+    }
+  } else {
+    if (texN) saved = { map: mat.map, bump: mat.bumpMap, color: mat.color, shin: mat.shininess, emi: mat.emissive };
+    mat.map = null; mat.bumpMap = null;
+    mat.color = COLOR.clone().set('#13284a'); if (EMI) mat.emissive = EMI.clone().set('#0a1830'); mat.shininess = 8;
+  }
+  mat.needsUpdate = true;
+  refreshGlobe();
+}
+document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
 const ctr = world.controls();
 ctr.autoRotate = true; ctr.autoRotateSpeed = 0.45; ctr.enableDamping = true;
 ctr.minDistance = 130; ctr.maxDistance = 600;
+ctr.addEventListener('change', followCam); followCam();
 el.addEventListener('pointerdown', () => ctr.autoRotate = false, { once: true });
 function resize(){ world.width(window.innerWidth).height(window.innerHeight); }
 window.addEventListener('resize', resize); resize();
@@ -195,8 +226,9 @@ function isGuessed(c){ return S.g.includes(c.i); }
 function isTarget(c){ return S.over && c.i === S.t; }
 function dist(c){ return D[S.t][c.i]; }
 function colorOf(c){
-  if (c.i === S.t && (S.over === 'won' || S.over === 'lost')) return WIN;
-  if (isGuessed(c)) return heat(dist(c));
+  const sat = MODE === 'sat';
+  if (c.i === S.t && (S.over === 'won' || S.over === 'lost')) return sat ? 'rgba(47,191,113,0.7)' : WIN;
+  if (isGuessed(c)) return sat ? 'rgba(' + hex(heat(dist(c))).join(',') + ',0.7)' : heat(dist(c));
   return LAND;
 }
 function labelOf(c){
@@ -209,7 +241,7 @@ function flyTo(c, alt){
   world.pointOfView({ lat: c.lat, lng: c.lng, altitude: alt || (c.small ? 1.4 : 1.9) }, 1100);
 }
 function refreshGlobe(){
-  world.polygonsData(feats);
+  world.polygonsData(MODE === 'sat' ? feats.filter(f => isGuessed(f.c) || isTarget(f.c)) : feats);
   const pts = C.filter(c => c.small && (isGuessed(c) || isTarget(c)));
   world.pointsData(pts);
 }
@@ -305,7 +337,6 @@ function render(fresh){
   const guessed = S.g.map(i => C[i]);
   const n = guessed.length;
   $('#n').textContent = n;
-  $('#count').textContent = n ? `${n} essai${n > 1 ? 's' : ''}` : '';
   const list = $('#list'); list.innerHTML = '';
   const sorted = [...guessed].sort((a,b) => dist(a) - dist(b));
   if (!n) list.innerHTML = '<li class="empty" style="display:block;cursor:default">Aucun essai pour l\'instant. Tape un pays pour commencer.</li>';
@@ -338,7 +369,7 @@ function render(fresh){
   } else end.hidden = true;
 }
 
-refreshGlobe(); render();
+setMode(MODE); render();
 if (S.over) flyTo(C[S.t]);
 else if (S.g.length){ const last = C[S.g[S.g.length-1]]; flyTo(last, 2.2); }
 if (window.matchMedia('(pointer:fine)').matches) q.focus();
