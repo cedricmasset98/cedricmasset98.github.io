@@ -178,11 +178,13 @@ const world = Globe({ animateIn: true })(el)
   .polygonsTransitionDuration(400)
   .polygonLabel(f => labelOf(f.c))
   .onPolygonClick(f => { if (isGuessed(f.c) || isTarget(f.c)) flyTo(f.c); })
-  .pointsData([])
-  .pointLat(c => c.lat).pointLng(c => c.lng)
-  .pointColor(c => c.i === S.t && S.over ? WIN : heat(dist(c))).pointAltitude(0.02).pointRadius(0.55)
-  .pointLabel(c => labelOf(c))
-  .pointsTransitionDuration(0);
+  .pathsData([])
+  .pathPoints(c => ring(c))
+  .pathPointLat(p => p[0]).pathPointLng(p => p[1]).pathPointAlt(0.008)
+  .pathColor(c => c.i === S.t && S.over ? WIN : heat(dist(c)))
+  .pathStroke(1.6)
+  .pathLabel(c => labelOf(c))
+  .pathTransitionDuration(0);
 const mat = world.globeMaterial();
 const COLOR = mat.color.clone(), EMI = mat.emissive ? mat.emissive.clone() : null;
 let sun = null;
@@ -222,6 +224,27 @@ window.addEventListener('resize', resize); resize();
 world.pointOfView({ lat: 25, lng: 8, altitude: window.innerWidth < 820 ? 2.9 : 2.3 });
 $('#loading').remove();
 
+// thin circle around small countries / archipelagos
+function ring(c){
+  if (c._ring) return c._ring;
+  const lngs = [], lats = [];
+  (function walk(a){ if (typeof a[0] === 'number'){ lngs.push(a[0]); lats.push(a[1]); } else a.forEach(walk); })(c.g.coordinates);
+  let L = lngs;
+  if (Math.max(...L) - Math.min(...L) > 180) L = L.map(x => x < 0 ? x + 360 : x); // crosses the 180th meridian
+  const lat0 = (Math.max(...lats) + Math.min(...lats)) / 2, lng0 = (Math.max(...L) + Math.min(...L)) / 2;
+  const toR = Math.PI / 180, cl = Math.cos(lat0 * toR);
+  let r = 0;
+  for (let i = 0; i < L.length; i++) r = Math.max(r, Math.hypot(lats[i] - lat0, (L[i] - lng0) * cl));
+  r = Math.max(r * 1.15 + 0.5, 1.1) * toR;
+  const φ1 = lat0 * toR, λ1 = lng0 * toR, pts = [];
+  for (let k = 0; k <= 72; k++){
+    const θ = k / 72 * 2 * Math.PI;
+    const φ2 = Math.asin(Math.sin(φ1) * Math.cos(r) + Math.cos(φ1) * Math.sin(r) * Math.cos(θ));
+    const λ2 = λ1 + Math.atan2(Math.sin(θ) * Math.sin(r) * Math.cos(φ1), Math.cos(r) - Math.sin(φ1) * Math.sin(φ2));
+    pts.push([φ2 / toR, ((λ2 / toR + 540) % 360) - 180]);
+  }
+  return c._ring = pts;
+}
 function isGuessed(c){ return S.g.includes(c.i); }
 function isTarget(c){ return S.over && c.i === S.t; }
 function dist(c){ return D[S.t][c.i]; }
@@ -242,8 +265,7 @@ function flyTo(c, alt){
 }
 function refreshGlobe(){
   world.polygonsData(MODE === 'sat' ? feats.filter(f => isGuessed(f.c) || isTarget(f.c)) : feats);
-  const pts = C.filter(c => c.small && (isGuessed(c) || isTarget(c)));
-  world.pointsData(pts);
+  world.pathsData(C.filter(c => c.small && (isGuessed(c) || isTarget(c))));
 }
 
 // ---------- UI ----------
