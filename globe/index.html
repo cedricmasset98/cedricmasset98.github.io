@@ -233,26 +233,26 @@ try { world.lights().forEach(l => { if (l.isAmbientLight) l.intensity *= 1.6; if
 function followCam(){ if (sun) sun.position.copy(world.camera().position); }
 let MODE = 'sat', texN = 0, saved = null;
 try { if (localStorage.getItem('cm-globe-mode') === 'plan') MODE = 'plan'; } catch(e){}
-// Detailed imagery: NASA GIBS Blue Marble tiles (Web Mercator, up to level 8 ≈ 600 m/pixel), loaded as you zoom.
-const TILE = (x, y, l) => `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_NextGeneration/default/2004-01-01/GoogleMapsCompatible_Level8/${l}/${y}/${x}.jpeg`;
-let tilesOK = false, useTiles = false;
-// Far away, the 4096-px static image is sharper than coarse tiles; switch to tiles only when zoomed in.
-function wantTiles(){ return MODE === 'sat' && tilesOK && useTiles; }
-function syncTiles(){ world.globeTileEngineMaxLevel(8).globeTileEngineUrl(wantTiles() ? TILE : null); }
-setInterval(() => {
-  const alt = world.camera().position.length() / 100 - 1;
-  const next = alt < 0.45 ? true : alt > 0.55 ? false : useTiles;
-  if (next !== useTiles){ useTiles = next; if (MODE === 'sat' && tilesOK) syncTiles(); }
-}, 200);
-(function probe(){
+// Satellite imagery: NASA GIBS Blue Marble tiles (Web Mercator, up to level 8 ≈ 600 m/pixel), used at every zoom level
+// so colours stay consistent. If NASA is unreachable, the bundled 4K image is used instead.
+const GIBS = [
+  (x, y, l) => `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/GoogleMapsCompatible_Level8/${l}/${y}/${x}.jpeg`,
+  (x, y, l) => `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_NextGeneration/default/2004-01-01/GoogleMapsCompatible_Level8/${l}/${y}/${x}.jpeg`
+];
+let TILE = null;
+function syncTiles(){ sharpen(); world.globeTileEngineMaxLevel(8).globeTileEngineUrl(MODE === 'sat' && TILE ? TILE : null); }
+// load finer tiles than the engine's default (2 levels sharper), so the far view is crisp
+function sharpen(){ world.scene().traverse(o => { if (Array.isArray(o.thresholds) && !o._sharp){ o.thresholds = o.thresholds.map(v => v * 4); o._sharp = true; } }); }
+(function probe(i){
+  if (i >= GIBS.length) return;
   const img = new Image(); let done = false;
-  const finish = ok => { if (done) return; done = true; tilesOK = ok; if (ok) syncTiles(); };
+  const finish = ok => { if (done) return; done = true; if (ok){ TILE = GIBS[i]; syncTiles(); } else probe(i + 1); };
   img.crossOrigin = 'anonymous';
   img.onload = () => finish(img.naturalWidth > 0);
   img.onerror = () => finish(false);
-  setTimeout(() => finish(false), 8000);
-  img.src = TILE(0, 0, 0);
-})();
+  setTimeout(() => finish(false), 6000);
+  img.src = GIBS[i](0, 0, 0);
+})(0);
 function setMode(m){
   MODE = m;
   try { localStorage.setItem('cm-globe-mode', m); } catch(e){}
