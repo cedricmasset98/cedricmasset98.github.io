@@ -16,6 +16,8 @@
 html,body{margin:0;height:100%;background:radial-gradient(ellipse at 50% 45%,#0b1222 0%,#060a14 55%,#03050b 100%);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow:hidden}
 button,input{font:inherit;color:inherit}
 :focus-visible{outline:2px solid #7fb0ff;outline-offset:2px}
+#logo{position:fixed;top:max(29px,env(safe-area-inset-top));left:max(24px,env(safe-area-inset-left));z-index:6;margin:0;font-family:"Source Serif 4",Georgia,serif;font-weight:600;font-size:28px;line-height:1;letter-spacing:.03em;color:#fff;opacity:.92;pointer-events:none;user-select:none}
+@media (max-width:1199px){#logo{display:none}}
 #stars{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 #globe{position:fixed;inset:0;cursor:grab}
 #globe:active{cursor:grabbing}
@@ -103,6 +105,7 @@ h1{font-family:"Source Serif 4",Georgia,serif;font-size:22px;margin:0;letter-spa
 </style>
 </head>
 <body>
+<div id="logo" aria-hidden="true">Globe</div>
 <canvas id="stars" aria-hidden="true"></canvas>
 <div id="globe" data-i18n-aria="globe"></div>
 <div id="loading">Loading…</div>
