@@ -273,8 +273,7 @@ const cam = world.camera();
 let offY = 0, offTarget = 0, fitD = 400, layoutQueued = false, flyingUntil = 0;
 const fitAlt = () => fitD / 100 - 1;
 function applyOffset(){
-  const W = window.innerWidth, H = window.innerHeight;
-  cam.setViewOffset(W, H, 0, -offY, W, H); cam.updateProjectionMatrix();
+  world.globeOffset([0, offY]); // globe.gl's own offset (survives its internal camera updates)
 }
 function layout(animate){
   layoutQueued = false;
@@ -301,6 +300,8 @@ function queueLayout(){ if (!layoutQueued){ layoutQueued = true; requestAnimatio
 })();
 function resize(){ world.width(window.innerWidth).height(window.innerHeight); applyOffset(); layout(false); }
 window.addEventListener('resize', resize); resize();
+window.addEventListener('load', queueLayout);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(queueLayout);
 if (window.ResizeObserver){ const ro = new ResizeObserver(queueLayout); ro.observe(document.querySelector('#top')); ro.observe(document.querySelector('#side')); }
 world.pointOfView({ lat: 25, lng: 8, altitude: fitAlt() });
 $('#loading').remove();
