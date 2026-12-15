@@ -117,7 +117,7 @@ h1{font-family:"Source Serif 4",Georgia,serif;font-size:22px;margin:0;letter-spa
   <span data-i18n="legend"></span>
   <div class="bar"></div>
   <div class="ends"><span data-i18n="far"></span><span data-i18n="near"></span></div>
-  <div style="margin-top:8px;font-size:11px;opacity:.75">Imagery: NASA Blue Marble (GIBS)</div>
+  <div style="margin-top:8px;font-size:11px;opacity:.75">Imagery: NASA Blue Marble</div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/globe.gl@2.46.2/dist/globe.gl.min.js"></script>
@@ -230,31 +230,19 @@ try { world.lights().forEach(l => { if (l.isAmbientLight) l.intensity *= 1.6; if
 function followCam(){ if (sun) sun.position.copy(world.camera().position); }
 let MODE = 'sat', texN = 0, saved = null;
 try { if (localStorage.getItem('cm-globe-mode') === 'plan') MODE = 'plan'; } catch(e){}
-// Satellite imagery: NASA GIBS Blue Marble tiles (Web Mercator, up to level 8 ≈ 600 m/pixel), used at every zoom level
-// so colours stay consistent. If NASA is unreachable, the bundled 4K image is used instead.
-const GIBS = [
-  (x, y, l) => `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/GoogleMapsCompatible_Level8/${l}/${y}/${x}.jpeg`,
-  (x, y, l) => `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_NextGeneration/default/2004-01-01/GoogleMapsCompatible_Level8/${l}/${y}/${x}.jpeg`
-];
-let TILE = null;
-function syncTiles(){ sharpen(); world.globeTileEngineMaxLevel(8).globeTileEngineUrl(MODE === 'sat' && TILE ? TILE : null); }
-// load finer tiles than the engine's default (2 levels sharper), so the far view is crisp
-function sharpen(){ world.scene().traverse(o => { if (Array.isArray(o.thresholds) && !o._sharp){ o.thresholds = o.thresholds.map(v => v * 4); o._sharp = true; } }); }
-(function probe(i){
-  if (i >= GIBS.length) return;
-  const img = new Image(); let done = false;
-  const finish = ok => { if (done) return; done = true; if (ok){ TILE = GIBS[i]; syncTiles(); } else probe(i + 1); };
-  img.crossOrigin = 'anonymous';
-  img.onload = () => finish(img.naturalWidth > 0);
-  img.onerror = () => finish(false);
-  setTimeout(() => finish(false), 6000);
-  img.src = GIBS[i](0, 0, 0);
-})(0);
+// Satellite imagery: one static NASA Blue Marble image (August 2004, topography + bathymetry, public domain).
+// 8192x4096 when the GPU supports it, 4096x2048 otherwise. Loaded once: no network traffic while zooming.
+let EARTH = 'earth4k.jpg';
+try { if (world.renderer().capabilities.maxTextureSize >= 8192) EARTH = 'earth8k.jpg'; } catch(e){}
+(function sharpenTexture(){ // anisotropic filtering keeps the image crisp near the horizon
+  if (mat.map && mat.map.image){
+    try { mat.map.anisotropy = world.renderer().capabilities.getMaxAnisotropy(); mat.map.needsUpdate = true; } catch(e){}
+  } else setTimeout(sharpenTexture, 300);
+})();
 function setMode(m){
   MODE = m;
   try { localStorage.setItem('cm-globe-mode', m); } catch(e){}
   document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m));
-  syncTiles();
   if (m === 'sat'){
     if (saved && saved.map){
       Object.assign(mat, { map: saved.map, bumpMap: saved.bump, color: COLOR.clone().set('#ffffff'), shininess: saved.shin });
@@ -262,7 +250,7 @@ function setMode(m){
     } else {
       texN++;
       mat.color = COLOR.clone().set('#ffffff'); if (EMI) mat.emissive = EMI.clone().set('#000000');
-      world.globeImageUrl('earth.jpg' + (texN > 1 ? '#' + texN : '')).bumpImageUrl('relief.png' + (texN > 1 ? '#' + texN : ''));
+      world.globeImageUrl(EARTH + (texN > 1 ? '#' + texN : '')).bumpImageUrl('relief.png' + (texN > 1 ? '#' + texN : ''));
     }
   } else {
     if (texN) saved = { map: mat.map, bump: mat.bumpMap, color: mat.color, shin: mat.shininess, emi: mat.emissive };
@@ -275,7 +263,7 @@ function setMode(m){
 document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
 const ctr = world.controls();
 ctr.autoRotate = true; ctr.autoRotateSpeed = 0.45; ctr.enableDamping = true;
-ctr.minDistance = 101; ctr.maxDistance = 600;
+ctr.minDistance = 116; ctr.maxDistance = 600; // closest view: a mid-sized country and its neighbours
 ctr.addEventListener('change', followCam); followCam();
 el.addEventListener('pointerdown', () => ctr.autoRotate = false, { once: true });
 // ---------- layout: centre the globe in the free area between the panels ----------
