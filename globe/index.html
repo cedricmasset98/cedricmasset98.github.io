@@ -16,20 +16,20 @@
 html,body{margin:0;height:100%;background:radial-gradient(ellipse at 50% 45%,#070b16 0%,#03050b 55%,#010207 100%);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow:hidden}
 button,input{font:inherit;color:inherit}
 :focus-visible{outline:2px solid #7fb0ff;outline-offset:2px}
-#logo{position:fixed;top:max(29px,env(safe-area-inset-top));left:max(24px,env(safe-area-inset-left));z-index:6;margin:0;font-family:"Source Serif 4",Georgia,serif;font-weight:600;font-size:28px;line-height:1;letter-spacing:.03em;color:#fff;opacity:.92;pointer-events:none;user-select:none}
+#logo{position:fixed;top:max(25px,env(safe-area-inset-top));left:max(24px,env(safe-area-inset-left));z-index:6;margin:0;font-family:"Source Serif 4",Georgia,serif;font-weight:600;font-size:28px;line-height:1;letter-spacing:.03em;color:#fff;opacity:.92;pointer-events:none;user-select:none}
 @media (max-width:1199px){#logo{display:none}}
 #stars{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 #globe{position:fixed;inset:0;cursor:grab}
 #globe:active{cursor:grabbing}
 #globe canvas{touch-action:none}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 2px 10px rgba(0,0,0,.22)}
-#top{position:fixed;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 24px));padding:14px 14px 12px;z-index:5}
+#top{position:fixed;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 24px));padding:10px 14px 10px;z-index:5}
 h1 .short{display:none}
 h1{font-family:"Source Serif 4",Georgia,serif;font-size:22px;margin:0;letter-spacing:.01em}
-.head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px}
+.head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:7px}
 .sub{color:var(--mute);font-size:13px}
 .row{display:flex;gap:8px;position:relative}
-#q{flex:1;min-width:0;background:var(--field);border:1px solid var(--line);border-radius:6px;padding:7px 11px;font-size:16px}
+#q{flex:1;min-width:0;background:var(--field);border:1px solid var(--line);border-radius:6px;padding:5px 11px;font-size:16px}
 #q::placeholder{color:#6f7b8e}
 .btn{border:1px solid var(--line);background:#1b2840;border-radius:6px;padding:6px 14px;cursor:pointer;white-space:nowrap;font-weight:500}
 .btn:hover{border-color:#5a6b86}
@@ -100,14 +100,15 @@ h1{font-family:"Source Serif 4",Georgia,serif;font-size:22px;margin:0;letter-spa
   h1 .long{display:none}
   h1 .short{display:inline!important}
   .seg button{padding:4px 8px}
-  #top{top:max(8px,env(safe-area-inset-top));padding:10px 10px 8px}
+  #top{top:max(8px,env(safe-area-inset-top));padding:8px 10px 6px}
+  #duo{margin-top:6px!important}
   h1{font-size:19px}
-  .head{margin-bottom:8px}
+  .head{margin-bottom:5px}
   #side{top:auto;bottom:max(8px,env(safe-area-inset-bottom));left:8px;right:8px;width:auto;max-height:34vh;padding:10px}
   #legend{display:none}
 }
 /* two-player mode */
-#duo{display:flex;align-items:center;gap:8px;margin-top:9px;min-height:26px;font-size:13.5px;color:var(--mute)}
+#duo{display:flex;align-items:center;gap:8px;margin-top:7px;min-height:26px;font-size:13.5px;color:var(--mute)}
 #duoTxt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #duo.mine #duoTxt{color:var(--ink);font-weight:600}
 #duo .pt{width:9px;height:9px;border-radius:50%;background:#5b6880;flex-shrink:0}
@@ -117,6 +118,7 @@ h1{font-family:"Source Serif 4",Georgia,serif;font-size:22px;margin:0;letter-spa
 #duo.cut #msg,#duo.gone #msg{display:none}
 #duo.cut #duoTxt,#duo.gone #duoTxt{display:block}
 #msg .last{display:flex;gap:6px;align-items:center;white-space:nowrap}
+#msg .solo .ct{color:var(--ink)}
 #msg .last .ct{min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:600}
 #msg .last .hd{width:12px;height:12px;border-radius:50%;flex-shrink:0;box-shadow:0 0 0 1px rgba(255,255,255,.25)}
 #q.turn{border-color:var(--p0)}
@@ -135,7 +137,7 @@ h1{font-family:"Source Serif 4",Georgia,serif;font-size:22px;margin:0;letter-spa
   #score .lg{display:none}#score .sm{display:inline}
   #score .sn{max-width:76px}
   #duo.cut #score{display:none}
-  #msg .last .fl{display:none}
+  #msg .last:not(.solo) .fl{display:none}
   #duoLeave{padding:3px 8px!important}#duoLeave .w{display:none}#duoLeave .x{display:inline}
 }
 #list .nm{min-width:0;overflow-wrap:anywhere}
@@ -282,7 +284,7 @@ const Sfx = (() => {
   };
   return api;
 })();
-const VERSION = 8; // add 1 at every published change: pages left open then update by themselves (see "outdated page")
+const VERSION = 9; // add 1 at every published change: pages left open then update by themselves (see "outdated page")
 (async function(){
 const $ = s => document.querySelector(s);
 const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
@@ -292,11 +294,7 @@ const T = {
         globe:'Interactive globe', basemap:'Base map', langBtn:'FR', langTitle:'Version française', music:'Sound effects',
         feel:['bordering','scorching','very hot','hot','warm','cold','freezing'],
         found:'Found!', mystery:'Mystery country', already:'already guessed', foundRow:'found',
-        unknown: v => `“${v}” isn't recognised. Pick a country from the list.`,
-        dup: n => `<b>${n}</b> has already been guessed.`,
-        border: n => `<b>${n}</b>: 0 km, it <b>borders</b> the mystery country!`,
-        res: (n, d, f) => `<b>${n}</b>: ${d}, ${f}.`,
-        resNoKm: n => `<b>${n}</b>: look at its colour on the globe.`, kmTitle:'Show distances in km',
+        kmTitle:'Show distances in km',
         empty:'No guesses yet. Type a country to start.',
         best: (n, d) => `Closest: <b>${n}</b>, ${d}`,
         won: (n, k) => `Well done! It was <b>${n}</b>, found in <b>${k}</b> guess${k > 1 ? 'es' : ''}.`,
@@ -308,7 +306,7 @@ const T = {
         dWait:'Waiting for your friend…', dJoinT:'You are invited to a game', dBackT:'Back to your game', dBack:'You already joined this game on this device. It resumes where you left it as soon as the other player is there.', dJoin:'Join', dSolo:'Play solo', dConn:'Connecting…',
         me:'you', other:'the other player', Other:'The other player',
         dMine:'Your turn', dTheirs: o => `${o === 'the other player' ? 'The other player' : o}’s turn…`, them:'them', dOld: o => `The page of ${o} is an older version: they need to reload it to see everything (the score, for example).`, dOver: n => `Round ${n} finished`, dLost: o => `Connection lost, waiting for ${o}…`, dGone: o => `${o} left the game.`,
-        dUnk:'Country not recognised', dDup:'Already guessed', dPh:'Your turn! Type a country…',
+        dUnk:'Unknown country', dDup:'Already guessed', dPh:'Your turn! Type a country…',
         dWonMe: (n, k) => `Well done, you found it! It was <b>${n}</b>, after <b>${k}</b> guess${k > 1 ? 'es' : ''}.`,
         dWonThem: (o, n, k) => `${o} found it: <b>${n}</b>, after <b>${k}</b> guess${k > 1 ? 'es' : ''}.`,
         dGave: (o, n) => `${o} gave up. The mystery country was <b>${n}</b>.`,
@@ -318,11 +316,7 @@ const T = {
         globe:'Globe terrestre interactif', basemap:'Fond de carte', langBtn:'EN', langTitle:'English version', music:'Effets sonores',
         feel:['frontalier','brûlant','très chaud','chaud','tiède','froid','glacial'],
         found:'Trouvé !', mystery:'Pays mystère', already:'déjà proposé', foundRow:'trouvé',
-        unknown: v => `« ${v} » n'est pas reconnu. Choisis un pays dans la liste.`,
-        dup: n => `<b>${n}</b> a déjà été proposé.`,
-        border: n => `<b>${n}</b> : 0 km, c'est un pays <b>frontalier</b> du pays mystère !`,
-        res: (n, d, f) => `<b>${n}</b> : ${d}, ${f}.`,
-        resNoKm: n => `<b>${n}</b> : regarde sa couleur sur le globe.`, kmTitle:'Afficher les distances en km',
+        kmTitle:'Afficher les distances en km',
         empty:"Aucun essai pour l'instant. Tape un pays pour commencer.",
         best: (n, d) => `Le plus proche : <b>${n}</b>, ${d}`,
         won: (n, k) => `Bravo ! C'était <b>${n}</b>, trouvé en <b>${k}</b> essai${k > 1 ? 's' : ''}.`,
@@ -650,8 +644,8 @@ function submit(){
     if (s.length === 1) c = s[0].c;
   }
   hideSugg();
-  if (!c){ say(DUO ? t('dUnk') : t('unknown')(escapeHtml(v)), true); return; }
-  if (isGuessed(c)){ say(DUO ? t('dDup') : t('dup')(N(c)), true); q.select(); return; }
+  if (!c){ say(t('dUnk'), true); return; }
+  if (isGuessed(c)){ say(t('dDup'), true); q.select(); return; }
   S.g.push(c.i);
   q.value = '';
   if (c.i === S.t){
@@ -665,10 +659,7 @@ function submit(){
 function showGuess(c, by){
   const d = dist(c);
   Sfx.guess(1 - Math.sqrt(Math.min(d, MAXD) / MAXD));
-  const r = !SHOWKM ? t('resNoKm')(N(c)) : d === 0
-    ? t('border')(N(c))
-    : t('res')(N(c), fmt(d), feel(d));
-  say(DUO ? lastGuess(c, by) : r);
+  say(lastGuess(c, by));
   flyTo(c, Math.max(document.documentElement.clientWidth < 820 ? 2.4 : 2.0, 1.6));
 }
 function escapeHtml(s){ return s.replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch])); }
@@ -768,10 +759,10 @@ function whoTag(c){
   const me = mover(i) === DUO.role;
   return `<span class="who ${me ? 'p0' : 'p1'}">${me ? t('me') : opp()}</span>`;
 }
-// one short line: country (in the colour of whoever played it), distance, feeling; on phones the feeling is left out
+// one short line: country (two players: in the colour of whoever played it), distance, feeling (left out on phones with two players)
 function lastGuess(c, by){
-  const d = dist(c), who = by ? opp() : t('me');
-  return `<span class="last" title="${who}"><span class="ct ${by ? 'p1' : 'p0'}">${N(c)}</span>` +
+  const d = dist(c), who = !DUO ? '' : by ? opp() : t('me');
+  return `<span class="last${DUO ? '' : ' solo'}" title="${who}"><span class="ct ${!DUO ? '' : by ? 'p1' : 'p0'}">${N(c)}</span>` +
     (SHOWKM ? `<span>${fmt(d)}<span class="fl">, ${feel(d)}</span></span>` : `<span class="hd" style="background:${heat(d)}"></span>`) + '</span>';
 }
 function duoEnd(tc, n){
