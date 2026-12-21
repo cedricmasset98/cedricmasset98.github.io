@@ -183,7 +183,7 @@ h1{font-family:"Source Serif 4",Georgia,serif;font-size:22px;margin:0;letter-spa
 </dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/globe.gl@2.46.2/dist/globe.gl.min.js"></script>
-<script src="duo.js"></script>
+<script src="duo.js?v=2"></script>
 <script>
 // ---------- sound effects: short sounds synthesised with the Web Audio API (no audio files), on by default ----------
 const Sfx = (() => {
@@ -290,8 +290,7 @@ const T = {
         dWonMe: (n, k) => `Well done, you found it! It was <b>${n}</b>, after <b>${k}</b> guess${k > 1 ? 'es' : ''}.`,
         dWonThem: (o, n, k) => `${o} found it: <b>${n}</b>, after <b>${k}</b> guess${k > 1 ? 'es' : ''}.`,
         dGave: (o, n) => `${o} gave up. The mystery country was <b>${n}</b>.`,
-        prob:{ absent:'Your friend’s page is not open right now. Still trying…', blocked:'The two devices cannot reach each other. Try another network (mobile data, for example).',
-               network:'No connection to the game service. Still trying…', full:'This game already has two players.', unsupported:'This browser cannot play with a friend. Try a recent Chrome, Safari, Firefox or Edge.' } },
+        prob:{ absent:'Your friend’s page is not open right now. Still trying…', network:'No connection to the game service. Still trying…', full:'This game already has two players.', unsupported:'This browser cannot play with a friend. Try a recent Chrome, Safari, Firefox or Edge.' } },
   fr: { title:'Trouve le pays mystère', titleShort:'Pays mystère', sat:'Satellite', plan:'Plan', ph:'Tape un pays…', country:"Nom d'un pays", go:'Valider',
         giveup:'Abandonner', again:'Nouvelle partie', guesses:'Essais', legend:'Distance à la frontière la plus proche', far:'Loin', near:'Proche',
         globe:'Globe terrestre interactif', basemap:'Fond de carte', langBtn:'EN', langTitle:'English version', music:'Effets sonores',
@@ -317,8 +316,7 @@ const T = {
         dWonMe: (n, k) => `Bravo, tu as trouvé ! C'était <b>${n}</b>, après <b>${k}</b> essai${k > 1 ? 's' : ''}.`,
         dWonThem: (o, n, k) => `${o} a trouvé : <b>${n}</b>, après <b>${k}</b> essai${k > 1 ? 's' : ''}.`,
         dGave: (o, n) => `${o} a abandonné. Le pays mystère était <b>${n}</b>.`,
-        prob:{ absent:"La page de l'autre joueur n'est pas ouverte pour l'instant. Nouvel essai…", blocked:"Les deux appareils n'arrivent pas à se joindre. Essaie un autre réseau (données mobiles, par exemple).",
-               network:'Pas de connexion au service de jeu. Nouvel essai…', full:'Cette partie a déjà deux joueurs.', unsupported:'Ce navigateur ne permet pas de jouer à 2. Essaie avec Chrome, Safari, Firefox ou Edge à jour.' } }
+        prob:{ absent:"La page de l'autre joueur n'est pas ouverte pour l'instant. Nouvel essai…", network:'Pas de connexion au service de jeu. Nouvel essai…', full:'Cette partie a déjà deux joueurs.', unsupported:'Ce navigateur ne permet pas de jouer à 2. Essaie avec Chrome, Safari, Firefox ou Edge à jour.' } }
 };
 let LANG = 'en', SHOWKM = true;
 try { if (localStorage.getItem('cm-globe-km') === '0') SHOWKM = false; } catch(e){}
@@ -808,6 +806,7 @@ function connect(role, room, token, onFirst){
       if (canPlay() && window.matchMedia('(pointer:fine)').matches) q.focus();
     },
     onDown: () => { if (LINK === mine && DUO){ DUO.up = false; render(); } },
+    onSync: () => { if (LINK === mine) sendState(); },
     onProblem: k => { if (LINK !== mine) return; if (DUO) DUO.prob = k; else if (joining) joining.prob = k; renderDlg(); },
     onMessage: m => {
       if (LINK !== mine || !DUO) return;
@@ -932,7 +931,7 @@ else if (S.g.length){ const last = C[S.g[S.g.length-1]]; flyTo(last, 2.2); }
 if (window.matchMedia('(pointer:fine)').matches) q.focus();
 
 // testing hook
-window.__globe = { world, S: () => S, C, duo: () => DUO };
+window.__globe = { world, S: () => S, C, duo: () => DUO, route: () => LINK ? LINK.route() : '' };
 })();
 </script>
 </body>
