@@ -273,6 +273,7 @@ const Sfx = (() => {
   };
   return api;
 })();
+const VERSION = 7; // add 1 at every published change: pages left open then update by themselves (see "outdated page")
 (async function(){
 const $ = s => document.querySelector(s);
 const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
@@ -297,7 +298,7 @@ const T = {
         dSend:'Send this link to your friend and keep this page open. The game starts as soon as they join.',
         dWait:'Waiting for your friend…', dJoinT:'You are invited to a game', dBackT:'Back to your game', dBack:'You already joined this game on this device. It resumes where you left it as soon as the other player is there.', dJoin:'Join', dSolo:'Play solo', dConn:'Connecting…',
         me:'you', other:'the other player', Other:'The other player',
-        dMine:'Your turn', dTheirs: o => `${o === 'the other player' ? 'The other player' : o}’s turn…`, them:'them', dOver: n => `Round ${n} finished`, dLost: o => `Connection lost, waiting for ${o}…`, dGone: o => `${o} left the game.`,
+        dMine:'Your turn', dTheirs: o => `${o === 'the other player' ? 'The other player' : o}’s turn…`, them:'them', dOld: o => `The page of ${o} is an older version: they need to reload it to see everything (the score, for example).`, dOver: n => `Round ${n} finished`, dLost: o => `Connection lost, waiting for ${o}…`, dGone: o => `${o} left the game.`,
         dRes: (o, r) => `${o} guessed ${r}`, dNew:'New game!',
         dWonMe: (n, k) => `Well done, you found it! It was <b>${n}</b>, after <b>${k}</b> guess${k > 1 ? 'es' : ''}.`,
         dWonThem: (o, n, k) => `${o} found it: <b>${n}</b>, after <b>${k}</b> guess${k > 1 ? 'es' : ''}.`,
@@ -323,7 +324,7 @@ const T = {
         dSend:"Envoie ce lien à l'autre joueur et garde cette page ouverte. La partie commence dès qu'il arrive.",
         dWait:"En attente de l'autre joueur…", dJoinT:'Tu es invité à une partie', dBackT:'Reprise de la partie', dBack:"Tu as déjà rejoint cette partie sur cet appareil. Elle reprend où elle en était dès que l'autre joueur est là.", dJoin:'Rejoindre', dSolo:'Jouer en solo', dConn:'Connexion…',
         me:'toi', other:"l'autre joueur", Other:"L'autre joueur",
-        dMine:'À toi de jouer', dTheirs: o => `Au tour de ${o}…`, them:"l'autre", dOver: n => `Manche ${n} terminée`, dLost: o => `Connexion perdue, en attente de ${o}…`, dGone: o => `${o} a quitté la partie.`,
+        dMine:'À toi de jouer', dTheirs: o => `Au tour de ${o}…`, them:"l'autre", dOld: o => `La page de ${o} est une ancienne version : il faut la recharger pour tout voir (le score, par exemple).`, dOver: n => `Manche ${n} terminée`, dLost: o => `Connexion perdue, en attente de ${o}…`, dGone: o => `${o} a quitté la partie.`,
         dRes: (o, r) => `${o} a proposé ${r}`, dNew:'Nouvelle partie !',
         dWonMe: (n, k) => `Bravo, tu as trouvé ! C'était <b>${n}</b>, après <b>${k}</b> essai${k > 1 ? 's' : ''}.`,
         dWonThem: (o, n, k) => `${o} a trouvé : <b>${n}</b>, après <b>${k}</b> essai${k > 1 ? 's' : ''}.`,
@@ -774,7 +775,7 @@ function renderDuo(){
   document.title = DUO && mine ? '● ' + t('dMine') : 'Globe';
   renderDlg();
 }
-function sendState(){ if (DUO && LINK) LINK.send({ k: 'state', s: S, name: DUO.names[DUO.role] }); }
+function sendState(){ if (DUO && LINK) LINK.send({ k: 'state', v: VERSION, s: S, name: DUO.names[DUO.role] }); }
 
 // what arrives from the other browser is checked before use
 function readState(s){
@@ -818,7 +819,7 @@ function connect(role, room, token, onFirst){
   if (LINK) LINK.stop();
   const mine = LINK = DuoLink({
     host: role === 0, room, token,
-    onOpen: send => send({ k: 'hello', id: token, name: DUO ? DUO.names[1] : joining.name, s: DUO ? S : null }),
+    onOpen: send => send({ k: 'hello', v: VERSION, id: token, name: DUO ? DUO.names[1] : joining.name, s: DUO ? S : null }),
     accept: m => m.id === DUO.guest,                          // while a guest is connected, only that guest may reconnect
     onUp: m => {
       if (onFirst){ if (!onFirst(m)) return; onFirst = null; }
@@ -832,6 +833,8 @@ function connect(role, room, token, onFirst){
       if (role === 0 && !wasMet && !S.g.length) Sfx.newGame();
       render();
       if (canPlay() && window.matchMedia('(pointer:fine)').matches) q.focus();
+      if (m.v > VERSION) update(m.v);                          // the game resumes after the reload
+      else if (!(m.v >= VERSION)) say(t('dOld')(opp()), true);
     },
     onDown: () => { if (LINK === mine && DUO){ DUO.up = false; render(); } },
     onSync: () => { if (LINK === mine) sendState(); },
@@ -926,7 +929,32 @@ function leaveDuo(){
   refreshGlobe(); render(); say('');
   if (S.over) flyTo(C[S.t]);
 }
-$('#duoStart').addEventListener('click', () => openDlg('create'));
+// ---------- outdated page: a tab left open keeps running the version it was loaded with ----------
+let checked = Date.now();
+async function newest(){
+  checked = Date.now();
+  try {
+    const h = await (await fetch(location.pathname + '?v=' + checked, { cache: 'no-store', signal: AbortSignal.timeout(2500) })).text();
+    return +(/const VERSION = (\d+)/.exec(h) || [0, 0])[1];
+  } catch(e){ return 0; }
+}
+function update(v, then){ // at most one reload per version, so that a slow cache can never cause a loop
+  try {
+    if (+sessionStorage.getItem('cm-globe-upd') >= v) return false;
+    sessionStorage.setItem('cm-globe-upd', v);
+    if (then) sessionStorage.setItem('cm-globe-then', then);
+  } catch(e){ return false; }
+  location.reload(); return true;
+}
+document.addEventListener('visibilitychange', async () => {
+  if (document.hidden || DUO || joining || dlg.open || q.value || Date.now() - checked < 60000) return;
+  const v = await newest(); if (v > VERSION && !DUO && !dlg.open && !q.value) update(v);
+});
+$('#duoStart').addEventListener('click', async () => {
+  $('#duoStart').disabled = true;
+  const v = await newest(); $('#duoStart').disabled = false;
+  if (!(v > VERSION && update(v, 'create'))) openDlg('create');
+});
 $('#duoLink').addEventListener('click', () => openDlg('link'));
 $('#duoLeave').addEventListener('click', leaveDuo);
 $('#dNo').addEventListener('click', () => { const back = dMode === 'back'; dlg.close(); if (back) leaveDuo(); });
@@ -946,7 +974,9 @@ $('#dName').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.prevent
 window.addEventListener('hashchange', () => { const m = roomOf(); if (m && (!DUO || m !== DUO.room)) location.reload(); });
 
 // arriving with an invitation link: take the same seat back after a reload, otherwise offer to join
+let then = ''; try { then = sessionStorage.getItem('cm-globe-then'); sessionStorage.removeItem('cm-globe-then'); } catch(e){}
 const invited = roomOf();
+if (!invited && then === 'create') openDlg('create');
 if (invited){
   for (const role of [0, 1]){
     let d = null; try { d = JSON.parse(localStorage.getItem(DKEY(role))); } catch(e){}
