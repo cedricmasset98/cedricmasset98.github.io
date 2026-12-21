@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#0b1220;--panel:rgba(10,15,26,.84);--line:rgba(255,255,255,.08);--ink:#eef2f7;--mute:#9aa6b8;--acc:#ef6548;--ok:#2fbf71;--field:#0f1828}
+:root{--bg:#0b1220;--panel:rgba(10,15,26,.84);--line:rgba(255,255,255,.08);--ink:#eef2f7;--mute:#9aa6b8;--acc:#ef6548;--ok:#2fbf71;--field:#0f1828;--p0:#7fb8ff;--p1:#d3a4ff}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{margin:0;height:100%;background:radial-gradient(ellipse at 50% 45%,#070b16 0%,#03050b 55%,#010207 100%);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow:hidden}
@@ -54,7 +54,8 @@ h1{font-family:"Source Serif 4",Georgia,serif;font-size:22px;margin:0;letter-spa
 .sw-km[aria-checked=true] .knob{transform:translateX(12px);background:#fff}
 .sw-km:hover{color:var(--ink)}
 #list .dot{width:12px;height:12px;border-radius:50%;display:inline-block;box-shadow:0 0 0 1px rgba(255,255,255,.25)}
-.giveup:hover{color:var(--ink);border-color:#5a6b86}
+.giveup:disabled{opacity:.4;cursor:default}
+.giveup:hover:enabled{color:var(--ink);border-color:#5a6b86}
 #msg b{color:var(--ink)}
 #msg.err{color:#ff9b8a}
 #end{margin-top:8px;padding:6px 6px 6px 12px;border-radius:6px;background:rgba(47,191,113,.12);border:1px solid rgba(47,191,113,.4);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:nowrap}
@@ -105,6 +106,28 @@ h1{font-family:"Source Serif 4",Georgia,serif;font-size:22px;margin:0;letter-spa
   #side{top:auto;bottom:max(8px,env(safe-area-inset-bottom));left:8px;right:8px;width:auto;max-height:34vh;padding:10px}
   #legend{display:none}
 }
+/* two-player mode */
+#duo{display:flex;align-items:center;gap:8px;margin-top:9px;min-height:26px;font-size:13.5px;color:var(--mute)}
+#duoTxt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#duo.mine #duoTxt{color:var(--ink);font-weight:600}
+#duo .pt{width:9px;height:9px;border-radius:50%;background:#5b6880;flex-shrink:0}
+#duo.mine .pt{background:var(--p0)}
+#duo.theirs .pt{background:var(--p1)}
+#duo .mini{border:1px solid var(--line);background:transparent;color:var(--mute);border-radius:5px;padding:3px 10px;font-size:12.5px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:7px;white-space:nowrap;flex-shrink:0}
+#duo .mini:hover{color:var(--ink);border-color:#5a6b86}
+#duo .mini svg{width:15px;height:15px}
+#list .nm{min-width:0;overflow-wrap:anywhere}
+#list .who{font-size:12px;margin-left:7px;white-space:nowrap}
+.p0{color:var(--p0)}.p1{color:var(--p1)}
+#dlg{width:min(420px,calc(100% - 28px));padding:18px;border-radius:10px;border:1px solid var(--line);background:#101a2b;color:var(--ink);box-shadow:0 12px 40px rgba(0,0,0,.5)}
+#dlg::backdrop{background:rgba(2,5,12,.6)}
+#dlg h2{font-family:"Source Serif 4",Georgia,serif;font-size:20px;margin:0 0 8px}
+#dlg p{margin:0 0 14px;color:var(--mute);font-size:14px}
+#dlg label{display:block;font-size:13px;color:var(--mute);margin-bottom:5px}
+#dlg input{width:100%;background:var(--field);border:1px solid var(--line);border-radius:6px;padding:8px 11px;font-size:16px}
+#dlg .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+#dlg #dStat{margin:12px 0 0;color:var(--ink)}
+#dlg #dStat:empty{display:none}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -129,6 +152,12 @@ h1{font-family:"Source Serif 4",Georgia,serif;font-size:22px;margin:0;letter-spa
     <p id="endTxt"></p>
     <button class="btn primary" id="again" type="button" data-i18n="again"></button>
   </div>
+  <div id="duo">
+    <span class="pt" id="duoPt" hidden></span><span id="duoTxt" role="status"></span>
+    <button class="mini" id="duoLink" type="button" data-i18n="dLink" hidden></button>
+    <button class="mini" id="duoLeave" type="button" data-i18n="dLeave" hidden></button>
+    <button class="mini" id="duoStart" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.6a6.5 6.5 0 0 1 3 5.4"/></svg><span data-i18n="dStart"></span></button>
+  </div>
 </section>
 
 <aside id="side" class="panel">
@@ -144,7 +173,17 @@ h1{font-family:"Source Serif 4",Georgia,serif;font-size:22px;margin:0;letter-spa
   <div style="margin-top:8px;font-size:11px;opacity:.75">Imagery: NASA Blue Marble</div>
 </div>
 
+<dialog id="dlg" aria-labelledby="dTitle">
+  <h2 id="dTitle"></h2>
+  <p id="dText"></p>
+  <div id="dNameBox"><label for="dName" data-i18n="dName"></label><input id="dName" type="text" maxlength="16" autocomplete="off" spellcheck="false"></div>
+  <div id="dLinkBox" hidden><label for="dUrl" data-i18n="dUrl"></label><input id="dUrl" type="text" readonly></div>
+  <p id="dStat" role="status"></p>
+  <div class="acts"><button class="btn ghost" id="dNo" type="button"></button><button class="btn" id="dShare" type="button" data-i18n="dShare" hidden></button><button class="btn primary" id="dYes" type="button"></button></div>
+</dialog>
+
 <script src="https://cdn.jsdelivr.net/npm/globe.gl@2.46.2/dist/globe.gl.min.js"></script>
+<script src="duo.js"></script>
 <script>
 // ---------- sound effects: short sounds synthesised with the Web Audio API (no audio files), on by default ----------
 const Sfx = (() => {
@@ -239,7 +278,20 @@ const T = {
         empty:'No guesses yet. Type a country to start.',
         best: (n, d) => `Closest: <b>${n}</b>, ${d}`,
         won: (n, k) => `Well done! It was <b>${n}</b>, found in <b>${k}</b> guess${k > 1 ? 'es' : ''}.`,
-        lost: n => `The mystery country was <b>${n}</b>.`, err:'Could not load the data.' },
+        lost: n => `The mystery country was <b>${n}</b>.`, err:'Could not load the data.',
+        dStart:'Play with a friend', dLink:'Invite link', dLeave:'Leave', dName:'Your name (optional)', dUrl:'Link to send to your friend', dShare:'Share',
+        dIntro:'You both look for the same mystery country and guess in turn. Each guess shows up on both globes.',
+        dCreate:'Create the game', dCancel:'Cancel', dCopy:'Copy the link', dCopied:'Link copied', dClose:'Close',
+        dSend:'Send this link to your friend and keep this page open. The game starts as soon as they join.',
+        dWait:'Waiting for your friend…', dJoinT:'You are invited to a game', dJoin:'Join', dSolo:'Play solo', dConn:'Connecting…',
+        me:'you', other:'the other player', Other:'The other player',
+        dMine:'Your turn', dTheirs: o => `${o}’s turn…`, dOver: o => `Game with ${o}`, dLost: o => `Connection lost, waiting for ${o}…`, dGone: o => `${o} left the game.`,
+        dRes: (o, r) => `${o} played ${r}`, dNew:'New game!',
+        dWonMe: (n, k) => `Well done, you found it! It was <b>${n}</b>, after <b>${k}</b> guess${k > 1 ? 'es' : ''}.`,
+        dWonThem: (o, n, k) => `${o} found it: <b>${n}</b>, after <b>${k}</b> guess${k > 1 ? 'es' : ''}.`,
+        dGave: (o, n) => `${o} gave up. The mystery country was <b>${n}</b>.`,
+        prob:{ absent:'Your friend’s page is not open right now. Still trying…', blocked:'The two devices cannot reach each other. Try another network (mobile data, for example).',
+               network:'No connection to the game service. Still trying…', full:'This game already has two players.', unsupported:'This browser cannot play with a friend. Try a recent Chrome, Safari, Firefox or Edge.' } },
   fr: { title:'Trouve le pays mystère', titleShort:'Pays mystère', sat:'Satellite', plan:'Plan', ph:'Tape un pays…', country:"Nom d'un pays", go:'Valider',
         giveup:'Abandonner', again:'Nouvelle partie', guesses:'Essais', legend:'Distance à la frontière la plus proche', far:'Loin', near:'Proche',
         globe:'Globe terrestre interactif', basemap:'Fond de carte', langBtn:'EN', langTitle:'English version', music:'Effets sonores',
@@ -253,7 +305,20 @@ const T = {
         empty:"Aucun essai pour l'instant. Tape un pays pour commencer.",
         best: (n, d) => `Le plus proche : <b>${n}</b>, ${d}`,
         won: (n, k) => `Bravo ! C'était <b>${n}</b>, trouvé en <b>${k}</b> essai${k > 1 ? 's' : ''}.`,
-        lost: n => `Le pays mystère était <b>${n}</b>.`, err:'Impossible de charger les données.' }
+        lost: n => `Le pays mystère était <b>${n}</b>.`, err:'Impossible de charger les données.',
+        dStart:'Jouer à 2', dLink:"Lien d'invitation", dLeave:'Quitter', dName:'Ton prénom (facultatif)', dUrl:"Lien à envoyer à l'autre joueur", dShare:'Partager',
+        dIntro:"Vous cherchez le même pays mystère, chacun votre tour. Chaque pays proposé s'affiche sur les deux globes.",
+        dCreate:'Créer la partie', dCancel:'Annuler', dCopy:'Copier le lien', dCopied:'Lien copié', dClose:'Fermer',
+        dSend:"Envoie ce lien à l'autre joueur et garde cette page ouverte. La partie commence dès qu'il arrive.",
+        dWait:"En attente de l'autre joueur…", dJoinT:'Tu es invité à une partie', dJoin:'Rejoindre', dSolo:'Jouer en solo', dConn:'Connexion…',
+        me:'toi', other:"l'autre joueur", Other:"L'autre joueur",
+        dMine:'À toi de jouer', dTheirs: o => `Au tour de ${o}…`, dOver: o => `Partie avec ${o}`, dLost: o => `Connexion perdue, en attente de ${o}…`, dGone: o => `${o} a quitté la partie.`,
+        dRes: (o, r) => `${o} a proposé ${r}`, dNew:'Nouvelle partie !',
+        dWonMe: (n, k) => `Bravo, tu as trouvé ! C'était <b>${n}</b>, après <b>${k}</b> essai${k > 1 ? 's' : ''}.`,
+        dWonThem: (o, n, k) => `${o} a trouvé : <b>${n}</b>, après <b>${k}</b> essai${k > 1 ? 's' : ''}.`,
+        dGave: (o, n) => `${o} a abandonné. Le pays mystère était <b>${n}</b>.`,
+        prob:{ absent:"La page de l'autre joueur n'est pas ouverte pour l'instant. Nouvel essai…", blocked:"Les deux appareils n'arrivent pas à se joindre. Essaie un autre réseau (données mobiles, par exemple).",
+               network:'Pas de connexion au service de jeu. Nouvel essai…', full:'Cette partie a déjà deux joueurs.', unsupported:'Ce navigateur ne permet pas de jouer à 2. Essaie avec Chrome, Safari, Firefox ou Edge à jour.' } }
 };
 let LANG = 'en', SHOWKM = true;
 try { if (localStorage.getItem('cm-globe-km') === '0') SHOWKM = false; } catch(e){}
@@ -297,8 +362,15 @@ C.forEach(c => c.keys.forEach(k => byKey.set(k, c)));
 
 // ---------- state ----------
 let S;
+let DUO = null; // two-player game: { role: 0 host | 1 guest, room, token, names: [host, guest], up, met, gone, prob }
 const KEY = 'cm-globe-v1';
-function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
+const DKEY = r => 'cm-globe-duo-' + r;
+function save(){
+  try {
+    if (DUO) localStorage.setItem(DKEY(DUO.role), JSON.stringify({ room: DUO.room, token: DUO.token, names: DUO.names, met: DUO.met, s: S }));
+    else localStorage.setItem(KEY, JSON.stringify(S));
+  } catch(e){}
+}
 function load(){
   try {
     const s = JSON.parse(localStorage.getItem(KEY));
@@ -309,7 +381,8 @@ function load(){
 function newGame(){
   let t;
   do { t = Math.floor(Math.random() * C.length); } while (S && t === S.t);
-  S = { t, g: [], over: null };
+  // two players: `no` numbers the games of this room, `first` is who starts (they alternate)
+  S = DUO ? { t, g: [], over: null, no: S && S.no ? S.no + 1 : 1, first: S && S.no ? 1 - S.first : 0 } : { t, g: [], over: null };
   save();
 }
 S = load(); if (!S) newGame();
@@ -487,7 +560,7 @@ function colorOf(c){
 }
 function labelOf(c){
   if (!(isGuessed(c) || isTarget(c))) return '';
-  const sub = c.i === S.t ? (S.over === 'won' ? t('found') : t('mystery')) : (SHOWKM ? fmt(dist(c)) : '');
+  const sub = (c.i === S.t ? (S.over === 'won' ? t('found') : t('mystery')) : (SHOWKM ? fmt(dist(c)) : '')) + (DUO && isGuessed(c) ? ' ' + whoTag(c) : '');
   return `<div style="font:13px Inter,sans-serif;background:rgba(10,16,28,.9);padding:6px 9px;border-radius:5px;border:1px solid rgba(255,255,255,.1)"><b>${N(c)}</b>${sub ? `<br><span style="color:#aab4c4">${sub}</span>` : ''}</div>`;
 }
 function flyTo(c, alt){
@@ -548,7 +621,7 @@ $('#form').addEventListener('submit', e => { e.preventDefault(); submit(); });
 function say(html, err){ msg.innerHTML = html; msg.className = err ? 'err' : ''; }
 
 function submit(){
-  if (S.over) return;
+  if (S.over || !canPlay()) return;
   const v = q.value.trim();
   if (!v) return;
   let c = byKey.get(norm(v));
@@ -562,16 +635,20 @@ function submit(){
   S.g.push(c.i);
   q.value = '';
   if (c.i === S.t){
-    S.over = 'won'; save(); refreshGlobe(); render(c.i); Sfx.win();
+    S.over = 'won'; save(); sendState(); refreshGlobe(); render(c.i); Sfx.win();
     flyTo(c);
     return;
   }
-  save(); refreshGlobe(); render(c.i);
+  save(); sendState(); refreshGlobe(); render(c.i);
+  showGuess(c);
+}
+function showGuess(c, by){
   const d = dist(c);
   Sfx.guess(1 - Math.sqrt(Math.min(d, MAXD) / MAXD));
-  say(!SHOWKM ? t('resNoKm')(N(c)) : d === 0
+  const r = !SHOWKM ? t('resNoKm')(N(c)) : d === 0
     ? t('border')(N(c))
-    : t('res')(N(c), fmt(d), feel(d)));
+    : t('res')(N(c), fmt(d), feel(d));
+  say(by ? t('dRes')(by, r) : r);
   flyTo(c, Math.max(document.documentElement.clientWidth < 820 ? 2.4 : 2.0, 1.6));
 }
 function escapeHtml(s){ return s.replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch])); }
@@ -590,14 +667,22 @@ $('#lang').addEventListener('click', () => {
 });
 $('#giveup').addEventListener('click', () => {
   if (S.over) return;
-  S.over = 'lost'; save(); refreshGlobe(); render(); Sfx.lose();
+  if (DUO){ if (!DUO.up) return; S.quit = DUO.role; }
+  S.over = 'lost'; save(); sendState(); refreshGlobe(); render(); Sfx.lose();
   flyTo(C[S.t]);
 });
 $('#again').addEventListener('click', () => {
-  newGame(); refreshGlobe(); render(); say(''); Sfx.newGame();
-  world.pointOfView({ lat: 25, lng: 8, altitude: fitAlt() }, 1000);
-  q.focus();
+  if (DUO){
+    if (!DUO.up) return;
+    if (DUO.role === 1){ LINK.send({ k: 'again', no: S.no }); return; } // the host draws the country
+  }
+  newGame(); sendState(); freshGame();
 });
+function freshGame(){
+  refreshGlobe(); render(); say(''); Sfx.newGame();
+  world.pointOfView({ lat: 25, lng: 8, altitude: fitAlt() }, 1000);
+  if (!q.disabled) q.focus();
+}
 
 function render(fresh){
   const guessed = S.g.map(i => C[i]);
@@ -609,7 +694,7 @@ function render(fresh){
   sorted.forEach(c => {
     const li = document.createElement('li');
     const win = c.i === S.t;
-    li.innerHTML = `<img class="flag" src="flags/${c.f}.svg" alt="" loading="lazy" decoding="async"><span>${N(c)}</span><span class="km">${win ? t('foundRow') : SHOWKM ? fmt(dist(c)) : `<span class="dot" style="background:${heat(dist(c))}"></span>`}</span>`;
+    li.innerHTML = `<img class="flag" src="flags/${c.f}.svg" alt="" loading="lazy" decoding="async"><span class="nm">${N(c)}${DUO ? whoTag(c) : ''}</span><span class="km">${win ? t('foundRow') : SHOWKM ? fmt(dist(c)) : `<span class="dot" style="background:${heat(dist(c))}"></span>`}</span>`;
     if (c.i === fresh) li.className = 'new';
     li.addEventListener('click', () => flyTo(c));
     list.appendChild(li);
@@ -621,19 +706,224 @@ function render(fresh){
   } else $('#best').innerHTML = '';
   // end state
   const end = $('#end');
-  q.disabled = $('#go').disabled = !!S.over;
+  q.disabled = $('#go').disabled = !!S.over || !canPlay();
   if (S.over){ q.value = ''; hideSugg(); }
   $('#giveup').hidden = !!S.over;
+  $('#giveup').disabled = $('#again').disabled = !!DUO && !DUO.up;
+  renderDuo();
   if (S.over){
     const tc = C[S.t];
     end.hidden = false;
     end.className = S.over === 'lost' ? 'lost' : '';
-    $('#endTxt').innerHTML = S.over === 'won'
+    $('#endTxt').innerHTML = DUO ? duoEnd(tc, n) : S.over === 'won'
       ? t('won')(N(tc), n)
       : t('lost')(N(tc));
     say('');
   } else end.hidden = true;
   layout(true);
+}
+
+// ---------- two players: same mystery country, one guess each in turn (connection: duo.js) ----------
+let LINK = null, joining = null;
+const mover = i => (S.first + i) % 2;                       // who made (or must make) guess number i
+const canPlay = () => !DUO || (DUO.up && !S.over && mover(S.g.length) === DUO.role);
+const opp = cap => { const n = DUO && DUO.names[1 - DUO.role]; return n ? escapeHtml(n) : t(cap ? 'Other' : 'other'); };
+const cleanName = n => typeof n === 'string' ? n.replace(/\s+/g, ' ').trim().slice(0, 16) : '';
+function whoTag(c){
+  const i = S.g.indexOf(c.i); if (i < 0) return '';
+  const me = mover(i) === DUO.role;
+  return `<span class="who ${me ? 'p0' : 'p1'}">${me ? t('me') : opp()}</span>`;
+}
+function duoEnd(tc, n){
+  if (S.over === 'won') return mover(n - 1) === DUO.role ? t('dWonMe')(N(tc), n) : t('dWonThem')(opp(true), N(tc), n);
+  return S.quit === 1 - DUO.role ? t('dGave')(opp(true), N(tc)) : t('lost')(N(tc));
+}
+function renderDuo(){
+  const box = $('#duo'), mine = canPlay();
+  $('#duoStart').hidden = !!DUO; $('#duoPt').hidden = $('#duoLeave').hidden = !DUO;
+  $('#duoLink').hidden = !DUO || DUO.role === 1 || DUO.up || DUO.gone;
+  box.className = !DUO || !DUO.up || S.over ? '' : mine ? 'mine' : 'theirs';
+  $('#duoTxt').innerHTML = !DUO ? '' : DUO.gone ? t('dGone')(opp(true)) : !DUO.up ? (DUO.met ? t('dLost')(opp()) : t('dWait'))
+    : S.over ? t('dOver')(opp()) : mine ? t('dMine') : t('dTheirs')(opp());
+  q.placeholder = DUO && !S.over && !mine ? $('#duoTxt').textContent : t('ph');
+  document.title = DUO && mine ? '● ' + t('dMine') : 'Globe';
+  renderDlg();
+}
+function sendState(){ if (DUO && LINK) LINK.send({ k: 'state', s: S, name: DUO.names[DUO.role] }); }
+
+// what arrives from the other browser is checked before use
+function readState(s){
+  if (!s || !Number.isInteger(s.t) || !C[s.t] || !Array.isArray(s.g) || !Number.isInteger(s.no) || s.no < 1) return null;
+  if (s.first !== 0 && s.first !== 1) return null;
+  if (s.g.some(i => !Number.isInteger(i) || !C[i]) || new Set(s.g).size !== s.g.length) return null;
+  const at = s.g.indexOf(s.t);
+  if (at >= 0 && at !== s.g.length - 1) return null;
+  const o = { t: s.t, g: [...s.g], over: at >= 0 ? 'won' : s.over === 'lost' ? 'lost' : null, no: s.no, first: s.first };
+  if (o.over === 'lost' && (s.quit === 0 || s.quit === 1)) o.quit = s.quit;
+  return o;
+}
+// The longer history wins, so a move made just before a cut is never lost. If both sides ended the game at once, the host's version stands.
+function receive(raw){
+  const n = readState(raw); if (!n) return;
+  const host = DUO.role === 0, same = n.no === S.no && n.t === S.t && n.first === S.first;
+  if (!same){
+    if (host) return sendState();
+    const newer = n.no > S.no;
+    S = n; save(); freshGame(); if (newer && !S.g.length) say(t('dNew'));
+    return;
+  }
+  const ahead = n.g.length > S.g.length && S.g.every((v, i) => v === n.g[i]);
+  if (host){
+    if (S.over && (ahead || n.over !== S.over)) return sendState();
+    if (!ahead && !n.over){ if (n.g.length < S.g.length) sendState(); return; }
+    if (!ahead && !S.over && n.g.length < S.g.length){      // the guest gave up while the host's guess was on its way
+      n.g = S.g; S = n; sendState();
+    } else if (!ahead && S.over) return;
+  } else if (S.over && !n.over) return;
+  else if (!ahead && n.over === S.over) return;
+  S = n; save(); refreshGlobe();
+  const last = C[S.g[S.g.length - 1]];
+  render(ahead ? last.i : undefined);
+  if (S.over){ Sfx.lose(); flyTo(C[S.t]); }
+  else if (ahead){ showGuess(last, `<span class="p1">${opp(true)}</span>`); if (window.matchMedia('(pointer:fine)').matches && !$('#dlg').open) q.focus(); }
+}
+
+function connect(role, room, token, onFirst){
+  if (LINK) LINK.stop();
+  const mine = LINK = DuoLink({
+    host: role === 0, room, token,
+    onOpen: send => send({ k: 'hello', id: token, name: DUO ? DUO.names[1] : joining.name, s: DUO ? S : null }),
+    accept: m => m.id === DUO.guest,                          // while a guest is connected, only that guest may reconnect
+    onUp: m => {
+      if (onFirst){ if (!onFirst(m)) return; onFirst = null; }
+      const wasMet = DUO.met;
+      DUO.up = DUO.met = true; DUO.gone = false; DUO.prob = '';
+      DUO.names[1 - role] = cleanName(m.name);
+      if (role === 0) DUO.guest = m.id;
+      if (m.s) receive(m.s);
+      if (role === 0) sendState();
+      save(); if ($('#dlg').open) $('#dlg').close();
+      if (role === 0 && !wasMet && !S.g.length) Sfx.newGame();
+      render();
+      if (canPlay() && window.matchMedia('(pointer:fine)').matches) q.focus();
+    },
+    onDown: () => { if (LINK === mine && DUO){ DUO.up = false; render(); } },
+    onProblem: k => { if (LINK !== mine) return; if (DUO) DUO.prob = k; else if (joining) joining.prob = k; renderDlg(); },
+    onMessage: m => {
+      if (LINK !== mine || !DUO) return;
+      if (m.k === 'state'){ DUO.names[1 - role] = cleanName(m.name); receive(m.s); }
+      else if (m.k === 'again' && role === 0 && S.over && m.no === S.no){ newGame(); sendState(); freshGame(); say(t('dNew')); }
+      else if (m.k === 'bye'){
+        DUO.up = false; DUO.gone = true;
+        LINK.stop(); LINK = null; render();
+      }
+    }
+  });
+}
+
+// ---------- invitation dialog ----------
+const ROOM = /^#([a-z0-9]{10})$/;
+const code = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), v => 'abcdefghjkmnpqrstuvwxyz23456789'[v % 31]).join('');
+const linkOf = room => location.origin + location.pathname + '#' + room;
+const dlg = $('#dlg');
+let dMode = '', copied = false;                              // '' closed, 'create', 'link', 'join'
+function openDlg(mode){
+  dMode = mode; copied = false; renderDlg();
+  if (!dlg.open) dlg.showModal();
+  if (mode === 'link') $('#dYes').focus();
+}
+function renderDlg(){
+  if (!dMode) return;
+  const link = dMode === 'link', join = dMode === 'join';
+  $('#dTitle').textContent = t(join ? 'dJoinT' : 'dStart');
+  $('#dText').textContent = t(link ? 'dSend' : 'dIntro');
+  $('#dNameBox').hidden = link || !!joining; $('#dLinkBox').hidden = !link;
+  $('#dShare').hidden = !(link && navigator.share && window.matchMedia('(pointer:coarse)').matches);
+  $('#dNo').textContent = t(link ? 'dClose' : join ? 'dSolo' : 'dCancel');
+  $('#dYes').hidden = !!joining;
+  $('#dYes').textContent = t(link ? (copied ? 'dCopied' : 'dCopy') : join ? 'dJoin' : 'dCreate');
+  if (link && DUO) $('#dUrl').value = linkOf(DUO.room);
+  const prob = link ? DUO && DUO.prob : joining && joining.prob;
+  $('#dStat').textContent = prob ? t('prob')[prob] : link ? t('dWait') : joining ? t('dConn') : '';
+}
+function myName(){
+  const n = cleanName($('#dName').value);
+  try { localStorage.setItem('cm-globe-name', n); } catch(e){}
+  return n;
+}
+try { $('#dName').value = localStorage.getItem('cm-globe-name') || ''; } catch(e){}
+
+// One tab per seat: opening the invitation in a second tab of the same browser joins as the other player.
+function takeSeat(role, room){
+  if (!navigator.locks) return Promise.resolve(true);
+  const ask = () => new Promise(ok => navigator.locks.request('cm-globe-' + room + role, { ifAvailable: true }, l => {
+    ok(!!l); if (l) return new Promise(done => { freeSeat = done; });
+  }));
+  return ask().then(ok => ok || new Promise(w => setTimeout(w, 400)).then(ask)); // a reload may need a moment to release it
+}
+let freeSeat = () => {};
+
+function createGame(){
+  const room = code(10);
+  takeSeat(0, room);
+  DUO = { role: 0, room, token: code(16), names: [myName(), ''], up: false, met: false, gone: false, prob: '' };
+  S = null; newGame();
+  history.replaceState(null, '', '#' + room);                // so that a reload comes back to this game
+  refreshGlobe(); render(); say('');
+  world.pointOfView({ lat: 25, lng: 8, altitude: fitAlt() }, 1000);
+  connect(0, room, DUO.token);
+  openDlg('link');
+}
+function joinGame(room){
+  joining = { name: myName(), prob: '' }; renderDlg();
+  const token = code(16);
+  connect(1, room, token, m => {
+    const s = readState(m.s); if (!s) return false;
+    DUO = { role: 1, room, token, names: [cleanName(m.name), joining.name], up: true, met: false, gone: false, prob: '' };
+    joining = null; S = s; takeSeat(1, room); save(); freshGame();
+    return true;
+  });
+}
+function leaveDuo(){
+  if (LINK){ LINK.send({ k: 'bye' }); LINK.stop(); LINK = null; }
+  if (DUO) try { localStorage.removeItem(DKEY(DUO.role)); } catch(e){}
+  freeSeat(); DUO = joining = null;
+  history.replaceState(null, '', location.pathname);
+  S = load(); if (!S) newGame();
+  refreshGlobe(); render(); say('');
+  if (S.over) flyTo(C[S.t]);
+}
+$('#duoStart').addEventListener('click', () => openDlg('create'));
+$('#duoLink').addEventListener('click', () => openDlg('link'));
+$('#duoLeave').addEventListener('click', leaveDuo);
+$('#dNo').addEventListener('click', () => dlg.close());
+dlg.addEventListener('close', () => {
+  const was = dMode; dMode = '';
+  if (was === 'join' && !DUO) leaveDuo();                    // declined the invitation: back to the solo game
+});
+$('#dYes').addEventListener('click', async () => {
+  if (dMode === 'create') return createGame();
+  if (dMode === 'join') return joinGame(ROOM.exec(location.hash)[1]);
+  const u = $('#dUrl');
+  try { await navigator.clipboard.writeText(u.value); } catch(e){ u.focus(); u.select(); document.execCommand('copy'); }
+  copied = true; renderDlg();
+});
+$('#dShare').addEventListener('click', () => navigator.share({ url: $('#dUrl').value }).catch(() => {}));
+$('#dName').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); $('#dYes').click(); } });
+window.addEventListener('hashchange', () => { const m = ROOM.exec(location.hash); if (m && (!DUO || m[1] !== DUO.room)) location.reload(); });
+
+// arriving with an invitation link: take the same seat back after a reload, otherwise offer to join
+const invited = ROOM.exec(location.hash);
+if (invited){
+  for (const role of [0, 1]){
+    let d = null; try { d = JSON.parse(localStorage.getItem(DKEY(role))); } catch(e){}
+    const s = d && d.room === invited[1] && readState(d.s);
+    if (!s || typeof d.token !== 'string' || !Array.isArray(d.names) || !(await takeSeat(role, d.room))) continue;
+    DUO = { role, room: d.room, token: d.token, names: d.names.map(cleanName), up: false, met: !!d.met, gone: false, prob: '' };
+    S = s; connect(role, d.room, d.token);
+    break;
+  }
+  if (!DUO) openDlg('join');
 }
 
 setMode(MODE); render();
@@ -642,7 +932,7 @@ else if (S.g.length){ const last = C[S.g[S.g.length-1]]; flyTo(last, 2.2); }
 if (window.matchMedia('(pointer:fine)').matches) q.focus();
 
 // testing hook
-window.__globe = { world, S: () => S, C };
+window.__globe = { world, S: () => S, C, duo: () => DUO };
 })();
 </script>
 </body>
