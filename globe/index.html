@@ -283,7 +283,7 @@ const T = {
         dIntro:'You both look for the same mystery country and guess in turn. Each guess shows up on both globes.',
         dCreate:'Create the game', dCancel:'Cancel', dCopy:'Copy the link', dCopied:'Link copied', dClose:'Close',
         dSend:'Send this link to your friend and keep this page open. The game starts as soon as they join.',
-        dWait:'Waiting for your friend…', dJoinT:'You are invited to a game', dJoin:'Join', dSolo:'Play solo', dConn:'Connecting…',
+        dWait:'Waiting for your friend…', dJoinT:'You are invited to a game', dBackT:'Back to your game', dBack:'You already joined this game on this device. It resumes where you left it as soon as the other player is there.', dJoin:'Join', dSolo:'Play solo', dConn:'Connecting…',
         me:'you', other:'the other player', Other:'The other player',
         dMine:'Your turn', dTheirs: o => `${o === 'the other player' ? 'The other player' : o}’s turn…`, dOver: o => `Game with ${o}`, dLost: o => `Connection lost, waiting for ${o}…`, dGone: o => `${o} left the game.`,
         dRes: (o, r) => `${o} guessed ${r}`, dNew:'New game!',
@@ -309,7 +309,7 @@ const T = {
         dIntro:"Vous cherchez le même pays mystère, chacun votre tour. Chaque pays proposé s'affiche sur les deux globes.",
         dCreate:'Créer la partie', dCancel:'Annuler', dCopy:'Copier le lien', dCopied:'Lien copié', dClose:'Fermer',
         dSend:"Envoie ce lien à l'autre joueur et garde cette page ouverte. La partie commence dès qu'il arrive.",
-        dWait:"En attente de l'autre joueur…", dJoinT:'Tu es invité à une partie', dJoin:'Rejoindre', dSolo:'Jouer en solo', dConn:'Connexion…',
+        dWait:"En attente de l'autre joueur…", dJoinT:'Tu es invité à une partie', dBackT:'Reprise de la partie', dBack:"Tu as déjà rejoint cette partie sur cet appareil. Elle reprend où elle en était dès que l'autre joueur est là.", dJoin:'Rejoindre', dSolo:'Jouer en solo', dConn:'Connexion…',
         me:'toi', other:"l'autre joueur", Other:"L'autre joueur",
         dMine:'À toi de jouer', dTheirs: o => `Au tour de ${o}…`, dOver: o => `Partie avec ${o}`, dLost: o => `Connexion perdue, en attente de ${o}…`, dGone: o => `${o} a quitté la partie.`,
         dRes: (o, r) => `${o} a proposé ${r}`, dNew:'Nouvelle partie !',
@@ -814,6 +814,7 @@ function connect(role, room, token, onFirst){
       else if (m.k === 'again' && role === 0 && S.over && m.no === S.no){ newGame(); sendState(); freshGame(); say(t('dNew')); }
       else if (m.k === 'bye'){
         DUO.up = false; DUO.gone = true;
+        try { localStorage.removeItem(DKEY(role)); } catch(e){}
         LINK.stop(); LINK = null; render();
       }
     }
@@ -821,11 +822,16 @@ function connect(role, room, token, onFirst){
 }
 
 // ---------- invitation dialog ----------
-const ROOM = /^#([a-z0-9]{10})$/;
+// The code sits in the address as ?game=… (some messaging apps drop or alter what follows a #; older #… links still work).
+function roomOf(){
+  const m = /(?:[?&]game=|^#)([a-z0-9]{10})(?![a-z0-9])/i;
+  const x = m.exec(location.search) || m.exec(location.hash);
+  return x ? x[1].toLowerCase() : '';
+}
 const code = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), v => 'abcdefghjkmnpqrstuvwxyz23456789'[v % 31]).join('');
-const linkOf = room => location.origin + location.pathname + '#' + room;
+const linkOf = room => location.origin + location.pathname + '?game=' + room;
 const dlg = $('#dlg');
-let dMode = '', copied = false;                              // '' closed, 'create', 'link', 'join'
+let dMode = '', copied = false;                              // '' closed, 'create', 'link', 'join', 'back' (resuming)
 function openDlg(mode){
   dMode = mode; copied = false; renderDlg();
   if (!dlg.open) dlg.showModal();
@@ -833,17 +839,17 @@ function openDlg(mode){
 }
 function renderDlg(){
   if (!dMode) return;
-  const link = dMode === 'link', join = dMode === 'join';
-  $('#dTitle').textContent = t(join ? 'dJoinT' : 'dStart');
-  $('#dText').textContent = t(link ? 'dSend' : 'dIntro');
-  $('#dNameBox').hidden = link || !!joining; $('#dLinkBox').hidden = !link;
+  const link = dMode === 'link', join = dMode === 'join', back = dMode === 'back';
+  $('#dTitle').textContent = t(join ? 'dJoinT' : back ? 'dBackT' : 'dStart');
+  $('#dText').textContent = t(link ? 'dSend' : back ? 'dBack' : 'dIntro');
+  $('#dNameBox').hidden = link || back || !!joining; $('#dLinkBox').hidden = !link;
   $('#dShare').hidden = !(link && navigator.share && window.matchMedia('(pointer:coarse)').matches);
-  $('#dNo').textContent = t(link ? 'dClose' : join ? 'dSolo' : 'dCancel');
-  $('#dYes').hidden = !!joining;
+  $('#dNo').textContent = t(link ? 'dClose' : join || back ? 'dSolo' : 'dCancel');
+  $('#dYes').hidden = back || !!joining;
   $('#dYes').textContent = t(link ? (copied ? 'dCopied' : 'dCopy') : join ? 'dJoin' : 'dCreate');
   if (link && DUO) $('#dUrl').value = linkOf(DUO.room);
-  const prob = link ? DUO && DUO.prob : joining && joining.prob;
-  $('#dStat').textContent = prob ? t('prob')[prob] : link ? t('dWait') : joining ? t('dConn') : '';
+  const prob = link || back ? DUO && DUO.prob : joining && joining.prob;
+  $('#dStat').textContent = prob ? t('prob')[prob] : link ? t('dWait') : back || joining ? t('dConn') : '';
 }
 function myName(){
   const n = cleanName($('#dName').value);
@@ -867,7 +873,7 @@ function createGame(){
   takeSeat(0, room);
   DUO = { role: 0, room, token: code(16), names: [myName(), ''], up: false, met: false, gone: false, prob: '' };
   S = null; newGame();
-  history.replaceState(null, '', '#' + room);                // so that a reload comes back to this game
+  history.replaceState(null, '', '?game=' + room);              // so that a reload comes back to this game
   refreshGlobe(); render(); say('');
   world.pointOfView({ lat: 25, lng: 8, altitude: fitAlt() }, 1000);
   connect(0, room, DUO.token);
@@ -895,34 +901,34 @@ function leaveDuo(){
 $('#duoStart').addEventListener('click', () => openDlg('create'));
 $('#duoLink').addEventListener('click', () => openDlg('link'));
 $('#duoLeave').addEventListener('click', leaveDuo);
-$('#dNo').addEventListener('click', () => dlg.close());
+$('#dNo').addEventListener('click', () => { const back = dMode === 'back'; dlg.close(); if (back) leaveDuo(); });
 dlg.addEventListener('close', () => {
   const was = dMode; dMode = '';
   if (was === 'join' && !DUO) leaveDuo();                    // declined the invitation: back to the solo game
 });
 $('#dYes').addEventListener('click', async () => {
   if (dMode === 'create') return createGame();
-  if (dMode === 'join') return joinGame(ROOM.exec(location.hash)[1]);
+  if (dMode === 'join') return joinGame(roomOf());
   const u = $('#dUrl');
   try { await navigator.clipboard.writeText(u.value); } catch(e){ u.focus(); u.select(); document.execCommand('copy'); }
   copied = true; renderDlg();
 });
 $('#dShare').addEventListener('click', () => navigator.share({ url: $('#dUrl').value }).catch(() => {}));
 $('#dName').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); $('#dYes').click(); } });
-window.addEventListener('hashchange', () => { const m = ROOM.exec(location.hash); if (m && (!DUO || m[1] !== DUO.room)) location.reload(); });
+window.addEventListener('hashchange', () => { const m = roomOf(); if (m && (!DUO || m !== DUO.room)) location.reload(); });
 
 // arriving with an invitation link: take the same seat back after a reload, otherwise offer to join
-const invited = ROOM.exec(location.hash);
+const invited = roomOf();
 if (invited){
   for (const role of [0, 1]){
     let d = null; try { d = JSON.parse(localStorage.getItem(DKEY(role))); } catch(e){}
-    const s = d && d.room === invited[1] && readState(d.s);
+    const s = d && d.room === invited && readState(d.s);
     if (!s || typeof d.token !== 'string' || !Array.isArray(d.names) || !(await takeSeat(role, d.room))) continue;
     DUO = { role, room: d.room, token: d.token, names: d.names.map(cleanName), up: false, met: !!d.met, gone: false, prob: '' };
     S = s; connect(role, d.room, d.token);
     break;
   }
-  if (!DUO) openDlg('join');
+  openDlg(!DUO ? 'join' : DUO.role === 0 && !DUO.met ? 'link' : 'back'); // closes by itself once connected
 }
 
 setMode(MODE); render();
